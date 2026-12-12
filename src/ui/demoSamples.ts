@@ -52,3 +52,26 @@ export const DEMO_SAMPLES: DemoSample[] = [
     text: 'website',
   },
 ];
+
+export const DEMO_REPLY_SAMPLES: DemoSample[] = [
+  {
+    id: 'reply-deflected',
+    label: 'Deflected: "ASAP, you decide."',
+    text: 'ASAP, you decide.',
+  },
+  {
+    id: 'reply-concrete',
+    label: 'Concrete: dates, pages, content owner',
+    text: "By 20 February. Pages: home, about, contact. I'll send the content.",
+  },
+  {
+    id: 'reply-done',
+    label: 'Complete: Definition of done',
+    text: 'Done when all pages are published and approved by the owner.',
+  },
+  {
+    id: 'reply-conflict',
+    label: 'Conflict: "Actually 8 pages, not 3."',
+    text: 'Actually 8 pages, not 3.',
+  },
+];

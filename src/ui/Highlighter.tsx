@@ -21,8 +21,7 @@ interface HighlightSegment {
 }
 
 type RenderChunk =
-  | { type: 'text'; key: string; text: string }
-  | { type: 'highlight'; segment: HighlightSegment };
+  { type: 'text'; key: string; text: string } | { type: 'highlight'; segment: HighlightSegment };
 
 function buildSegments(raw: string, items: Item[]): RenderChunk[] {
   interface RawEntry {
@@ -36,11 +35,7 @@ function buildSegments(raw: string, items: Item[]): RenderChunk[] {
   const entries: RawEntry[] = [];
   for (const item of items) {
     const spans =
-      item.allSpans && item.allSpans.length > 0
-        ? item.allSpans
-        : item.span
-          ? [item.span]
-          : [];
+      item.allSpans && item.allSpans.length > 0 ? item.allSpans : item.span ? [item.span] : [];
     for (const [start, end] of spans) {
       if (start >= 0 && end > start && end <= raw.length) {
         entries.push({
@@ -152,8 +147,7 @@ export function Highlighter({
           }
           const { segment } = chunk;
           const isActive = activeItemId !== null && segment.itemIds.includes(activeItemId);
-          const kindClass =
-            segment.kind === 'unclear' ? 'hl-unclear' : 'hl-confirmed';
+          const kindClass = segment.kind === 'unclear' ? 'hl-unclear' : 'hl-confirmed';
           const kindLabel = segment.kind === 'unclear' ? 'Unclear' : 'Confirmed';
 
           return (

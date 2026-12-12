@@ -59,3 +59,18 @@ These regression samples mirror Section 12 of `QuoteTrail_Build_Prompt.md`.
 - `ASAP, you decide.` -> Deadline: `Deflected`
 - `By 20 February. Pages: home, about, contact. I'll send the content.` -> Deadline: `Settled`; Pages: `Settled`; Content owner: `Settled`; Definition of done: `Open`
 - `Actually 8 pages, not 3.` (against confirmed `"3 pages"`) -> Pages: `Conflicts`
+
+---
+
+## 3-Minute Offline Demo Script
+
+Run `npm run dev` (or `npm run preview` after `npm run build`), then open the app offline with AI enhancer off:
+
+1. **Paste & generate (~25s):** In the **Request** tab, open **Load sample…** and choose **1. Vague website request** (`Build a modern website quickly.`). Click **Generate brief**. Point out the sticky red gate bar (`Not ready: 6 open blockers` — no percentages) and the 5-part brief (`website` confirmed, `modern` and `quickly` unclear, 4 missing essentials).
+2. **Click-to-prove highlights (~25s):** Click **Show in message** on the `modern` card to jump to and highlight `"modern"` (`Exact words from the client`). Collapse **1. Confirmed requirements**, then click `"website"` in **Verified source message** to expand and highlight the confirmed card.
+3. **Reading Spread (~20s):** Expand **Possible readings (not facts)** on `modern` (`Clean, minimal template look`, `Custom designed look with brand styling`, `Trend-heavy animated look`) to show scope tiers with zero invented prices or times.
+4. **Copy Top-5 (~20s):** Scroll to **Top-5 message**. Show the single-paragraph message with 5 numbered questions, edit a word if desired, and click **Copy Top-5** (button shows `Copied` for 2 seconds; toast announces copy).
+5. **Vague reply keeps gate blocked (~30s):** Switch to the **Reply** tab. Paste `ASAP, you decide.` and click **Check reply**. Point out that `Deadline` is classified as `Deflected` and the sticky gate stays blocked.
+6. **Good reply turns gate green (~35s):** Paste `By 20 February. Pages: home, about, contact. I'll send the content. Done when all pages are live and approved by the owner.` and click **Check reply** (or settle `quickly`/`modern` via the Reply/Item status controls). Watch the sticky gate bar turn green: **Ready to quote**.
+7. **Agreement Snapshot (~25s):** Scroll to **Agreement Snapshot**, verify it lists confirmed quotes and settled reply quotes ending with `Reply YES if this matches.`, click **Save snapshot (v1)**, and click **Copy text**.
+8. **Scope Guard (~20s, optional):** Switch to the **Later request** tab, paste `Also add a blog and make it 5 pages.`, and click **Check later request**. Show `blog` under **Not covered by any confirmed line** (`suggestions`) and `5 pages` flagged as `differs from confirmed line` with zero cost or time figures.

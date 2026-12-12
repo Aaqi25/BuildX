@@ -27,7 +27,7 @@ describe('QuoteTrail Phase 3 UI (Reading Spread & Top-5)', () => {
     expect(summary).toBeInTheDocument();
     expect(within(modernCard).getByText('Clean, minimal template look')).toBeInTheDocument();
 
-    const top5Textarea = screen.getByLabelText(/Ranked single-paragraph message/i);
+    const top5Textarea = screen.getByLabelText(/Single-paragraph message ready to edit/i);
     const initialVal = (top5Textarea as HTMLTextAreaElement).value;
     expect(initialVal.startsWith(TOP5_PREFIX)).toBe(true);
     expect(initialVal.endsWith(TOP5_SUFFIX)).toBe(true);
@@ -35,7 +35,7 @@ describe('QuoteTrail Phase 3 UI (Reading Spread & Top-5)', () => {
     expect(initialVal).not.toContain('6) ');
 
     fireEvent.change(top5Textarea, { target: { value: `${initialVal} (Edited)` } });
-    fireEvent.click(screen.getByRole('button', { name: 'Copy Top-5 message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Top-5' }));
     expect(writeText).toHaveBeenCalledWith(`${initialVal} (Edited)`);
     expect(await screen.findByText('Copied Top-5 message')).toBeInTheDocument();
   });

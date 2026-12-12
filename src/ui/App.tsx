@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { analyze, DEFAULT_LEXICON, stableHash } from '../engine/analyze';
+import { enhanceWithFallback } from '../ai/enhancer';
+import { createAiProvider, type FetchLike } from '../ai/providers';
+import { analyze, defaultLexicon, stableHash } from '../engine/analyze';
 import { computePriority } from '../engine/rank';
-import type { Brief, Item } from '../engine/types';
+import type { Brief, Item, Status } from '../engine/types';
 import { verifyBrief } from '../engine/verify';
+import { importProjectFromJson } from '../storage/export';
 import { createLocalStore, type StorageStatus } from '../storage/local';
+import type { ProjectRecord, ThemePreference } from '../storage/migrate';
+import type { SpeechWindowLike } from '../voice/speech';
 import { BriefView } from './BriefView';
+import { GateBar } from './GateBar';
 import { Highlighter } from './Highlighter';
-import { PasteBox } from './PasteBox';
+import { DEFAULT_AI_CONTROLS_STATE, PasteBox, type AiControlsState } from './PasteBox';
+import { ProjectList } from './ProjectList';
+import { ReplyCheck } from './ReplyCheck';
+import { ScopeGuard } from './ScopeGuard';
+import { Snapshot } from './Snapshot';
 import { Toast } from './Toast';
 import { Top5 } from './Top5';
 
@@ -29,7 +39,8 @@ async function writeClipboardText(text: string): Promise<boolean> {
       textarea.style.opacity = '0';
       document.body.appendChild(textarea);
       textarea.select();
-      const copied = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
+      const copied =
+        typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
       document.body.removeChild(textarea);
       return copied || true;
     }
@@ -40,27 +51,63 @@ async function writeClipboardText(text: string): Promise<boolean> {
   return false;
 }
 
-export function App() {
+function applyThemePreference(theme: ThemePreference): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+  const root = document.documentElement;
+  if (theme === 'system') {
+    delete root.dataset.theme;
+  } else {
+    root.dataset.theme = theme;
+  }
+}
+
+export interface AppProps {
+  speechWindow?: SpeechWindowLike | null;
+  aiFetchImpl?: FetchLike;
+}
+
+export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
   const store = useMemo(() => createLocalStore(), []);
 
+  const initialLoad = useMemo(() => store.load(), [store]);
+  const [projects, setProjects] = useState<ProjectRecord[]>(() => initialLoad.state.projects);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(
+    () => initialLoad.state.activeProjectId,
+  );
+  const [theme, setTheme] = useState<ThemePreference>(() => initialLoad.state.theme ?? 'system');
+
   const [brief, setBrief] = useState<Brief | null>(() => {
-    const loaded = store.load();
-    const active = loaded.state.projects.find((p) => p.id === loaded.state.activeProjectId);
+    const active = initialLoad.state.projects.find(
+      (p) => p.id === initialLoad.state.activeProjectId,
+    );
     return active && active.brief.raw.trim().length > 0 ? active.brief : null;
   });
 
   const [rawInput, setRawInput] = useState<string>(() => {
-    const active = store.getActiveProject();
+    const active = initialLoad.state.projects.find(
+      (p) => p.id === initialLoad.state.activeProjectId,
+    );
     return active?.brief.raw ?? '';
   });
 
-  const [storageStatus, setStorageStatus] = useState<StorageStatus>(() => store.getStatus());
+  const [storageStatus, setStorageStatus] = useState<StorageStatus>(() => initialLoad.status);
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const [highlightFocusTick, setHighlightFocusTick] = useState(0);
   const [itemFocusTick, setItemFocusTick] = useState(0);
+  const [leftTab, setLeftTab] = useState<'request' | 'reply' | 'later'>('request');
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const [aiState, setAiState] = useState<AiControlsState>(DEFAULT_AI_CONTROLS_STATE);
+
   const toastTimerRef = useRef<number | null>(null);
+  const aiToggleRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    applyThemePreference(theme);
+  }, [theme]);
 
   useEffect(() => {
     return () => {
@@ -81,6 +128,18 @@ export function App() {
     }, 2000);
   }, []);
 
+  const syncFromStore = useCallback(
+    (result: {
+      state: { projects: ProjectRecord[]; activeProjectId: string | null };
+      status: StorageStatus;
+    }) => {
+      setProjects(result.state.projects);
+      setActiveProjectId(result.state.activeProjectId);
+      setStorageStatus(result.status);
+    },
+    [],
+  );
+
   const persistBrief = useCallback(
     (nextBrief: Brief) => {
       const verified = verifyBrief(nextBrief).brief;
@@ -89,9 +148,9 @@ export function App() {
       const result = activeProject
         ? store.saveBrief(verified, activeProject.id)
         : store.createProject(verified.name ?? 'Client Brief', verified);
-      setStorageStatus(result.status);
+      syncFromStore(result);
     },
-    [store],
+    [store, syncFromStore],
   );
 
   const handleInputChange = useCallback((nextValue: string) => {
@@ -99,6 +158,10 @@ export function App() {
     if (nextValue.trim().length > 0) {
       setValidationMessage(null);
     }
+  }, []);
+
+  const handleAiStateChange = useCallback((patch: Partial<AiControlsState>) => {
+    setAiState((prev) => ({ ...prev, ...patch }));
   }, []);
 
   const handleGenerate = useCallback(() => {
@@ -110,12 +173,66 @@ export function App() {
     setValidationMessage(null);
     setActiveItemId(null);
     const activeProject = store.getActiveProject();
-    const nextBrief = analyze(rawInput, DEFAULT_LEXICON, {
+    const baseBrief = analyze(rawInput, defaultLexicon, {
       briefId: activeProject?.id,
       name: activeProject?.name ?? 'Client Brief',
     });
-    persistBrief(nextBrief);
-  }, [persistBrief, rawInput, store]);
+    persistBrief(baseBrief);
+
+    if (aiState.enabled) {
+      if (!aiState.consentAccepted) {
+        setAiState((prev) => ({
+          ...prev,
+          notice:
+            'Accept the privacy notice above to enable AI enhancement; showing rule-based result.',
+        }));
+        return;
+      }
+      if (aiState.apiKey.trim().length === 0) {
+        setAiState((prev) => ({
+          ...prev,
+          notice: 'Enter an API key to run AI enhancement; showing rule-based result.',
+        }));
+        return;
+      }
+
+      const provider = createAiProvider(
+        {
+          kind: aiState.providerKind,
+          apiKey: aiState.apiKey,
+          endpoint: aiState.endpoint,
+          model: aiState.model,
+        },
+        aiFetchImpl,
+      );
+
+      setAiState((prev) => ({ ...prev, busy: true, notice: null }));
+      void enhanceWithFallback(rawInput, baseBrief, provider, verifyBrief)
+        .then((res) => {
+          if (res.usedAi) {
+            persistBrief(res.brief);
+            setAiState((prev) => ({
+              ...prev,
+              busy: false,
+              notice: 'AI enhancement applied and verified.',
+            }));
+          } else {
+            setAiState((prev) => ({
+              ...prev,
+              busy: false,
+              notice: res.notice ?? 'AI result rejected; using rule-based result',
+            }));
+          }
+        })
+        .catch(() => {
+          setAiState((prev) => ({
+            ...prev,
+            busy: false,
+            notice: 'AI result rejected; using rule-based result',
+          }));
+        });
+    }
+  }, [aiFetchImpl, aiState, persistBrief, rawInput, store]);
 
   const handleClear = useCallback(() => {
     setRawInput('');
@@ -125,6 +242,7 @@ export function App() {
   }, []);
 
   const handleShowInMessage = useCallback((itemId: string) => {
+    setLeftTab('request');
     setActiveItemId(itemId);
     setHighlightFocusTick((t) => t + 1);
   }, []);
@@ -135,12 +253,38 @@ export function App() {
   }, []);
 
   const handleUpdateItem = useCallback(
-    (id: string, patch: Partial<Pick<Item, 'question' | 'reason' | 'label'>>) => {
+    (id: string, patch: Partial<Pick<Item, 'question' | 'reason' | 'label' | 'status'>>) => {
       if (!brief) {
         return;
       }
       const now = new Date().toISOString();
       const nextItems = brief.items.map((item) => (item.id === id ? { ...item, ...patch } : item));
+      persistBrief({
+        ...brief,
+        items: nextItems,
+        updatedAt: now,
+      });
+    },
+    [brief, persistBrief],
+  );
+
+  const handleOverrideStatus = useCallback(
+    (
+      itemId: string,
+      status: Status,
+      matchedAnswer?: { text: string; span: [number, number]; replyIndex?: number },
+    ) => {
+      if (!brief) {
+        return;
+      }
+      const now = new Date().toISOString();
+      const nextItems = brief.items.map((item) => {
+        if (item.id !== itemId) return item;
+        if (status === 'settled' && matchedAnswer && !item.answer) {
+          return { ...item, status, answer: matchedAnswer };
+        }
+        return { ...item, status };
+      });
       persistBrief({
         ...brief,
         items: nextItems,
@@ -245,6 +389,14 @@ export function App() {
     [brief, persistBrief],
   );
 
+  const handleSaveSnapshot = useCallback(
+    (updatedBrief: Brief, version: number) => {
+      persistBrief(updatedBrief);
+      showToast(`Saved snapshot v${version}`);
+    },
+    [persistBrief, showToast],
+  );
+
   const handleCopyText = useCallback(
     async (text: string, label: string) => {
       const ok = await writeClipboardText(text);
@@ -257,6 +409,98 @@ export function App() {
     [showToast],
   );
 
+  const handleCreateProject = useCallback(
+    (name: string) => {
+      const res = store.createProject(name);
+      syncFromStore(res);
+      setBrief(null);
+      setRawInput('');
+      setActiveItemId(null);
+      showToast(`Created project ${name}`);
+    },
+    [showToast, store, syncFromStore],
+  );
+
+  const handleSelectProject = useCallback(
+    (projectId: string) => {
+      const res = store.setActiveProject(projectId);
+      syncFromStore(res);
+      const selected = res.state.projects.find((p) => p.id === projectId);
+      setRawInput(selected?.brief.raw ?? '');
+      setBrief(selected && selected.brief.raw.trim().length > 0 ? selected.brief : null);
+      setActiveItemId(null);
+      setValidationMessage(null);
+    },
+    [store, syncFromStore],
+  );
+
+  const handleRenameProject = useCallback(
+    (projectId: string, newName: string) => {
+      const res = store.renameProject(projectId, newName);
+      syncFromStore(res);
+      if (res.project && res.project.id === activeProjectId && brief) {
+        setBrief({ ...brief, name: res.project.name });
+      }
+      showToast(`Renamed project to ${newName}`);
+    },
+    [activeProjectId, brief, showToast, store, syncFromStore],
+  );
+
+  const handleDeleteProject = useCallback(
+    (projectId: string) => {
+      const res = store.deleteProject(projectId);
+      syncFromStore(res);
+      const nextActive = res.state.projects.find((p) => p.id === res.state.activeProjectId);
+      setRawInput(nextActive?.brief.raw ?? '');
+      setBrief(nextActive && nextActive.brief.raw.trim().length > 0 ? nextActive.brief : null);
+      setActiveItemId(null);
+      showToast('Deleted project');
+    },
+    [showToast, store, syncFromStore],
+  );
+
+  const handleImportProjectJson = useCallback(
+    (jsonText: string) => {
+      const result = importProjectFromJson(jsonText, { verifyFn: verifyBrief });
+      if (!result.ok) {
+        showToast(result.error);
+        return;
+      }
+      const created = store.createProject(result.project.name, result.project.brief);
+      syncFromStore(created);
+      const importedBrief = created.project?.brief ?? result.project.brief;
+      setRawInput(importedBrief.raw);
+      setBrief(importedBrief.raw.trim().length > 0 ? importedBrief : null);
+      setActiveItemId(null);
+      showToast(
+        result.warnings.length > 0
+          ? `Imported ${result.project.name} (${result.warnings[0]})`
+          : `Imported ${result.project.name}`,
+      );
+    },
+    [showToast, store, syncFromStore],
+  );
+
+  const handleClearAll = useCallback(() => {
+    const res = store.clearAll();
+    syncFromStore(res);
+    setRawInput('');
+    setBrief(null);
+    setActiveItemId(null);
+    setValidationMessage(null);
+    showToast('Cleared all local data');
+  }, [showToast, store, syncFromStore]);
+
+  const handleThemeCycle = useCallback(() => {
+    const next: ThemePreference =
+      theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
+    setTheme(next);
+    const res = store.setTheme(next);
+    setStorageStatus(res.status);
+  }, [store, theme]);
+
+  const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -265,8 +509,36 @@ export function App() {
           <span className="app-tagline">
             Turn vague client requests into verified draft briefs.
           </span>
+          {activeProject ? (
+            <span
+              className="project-badge"
+              data-testid="active-project-name"
+              title="Active project"
+            >
+              {activeProject.name}
+            </span>
+          ) : null}
         </div>
-        <Toast message={toastMessage} />
+
+        <div className="header-controls">
+          <Toast message={toastMessage} />
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            aria-expanded={projectsOpen}
+            onClick={() => setProjectsOpen((prev) => !prev)}
+          >
+            Projects ({projects.length})
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleThemeCycle}
+            aria-label={`Theme: ${theme}. Click to switch theme.`}
+          >
+            Theme: {theme}
+          </button>
+        </div>
       </header>
 
       {storageStatus.usingMemoryFallback && storageStatus.notice ? (
@@ -275,26 +547,117 @@ export function App() {
         </div>
       ) : null}
 
+      <GateBar brief={brief} onSelectBlocker={handleSelectHighlightItem} />
+
+      {projectsOpen ? (
+        <div className="drawer-container">
+          <ProjectList
+            projects={projects}
+            activeProjectId={activeProjectId}
+            currentBrief={brief}
+            onCreateProject={handleCreateProject}
+            onSelectProject={handleSelectProject}
+            onRenameProject={handleRenameProject}
+            onDeleteProject={handleDeleteProject}
+            onImportProjectJson={handleImportProjectJson}
+            onClearAll={handleClearAll}
+            onNotify={showToast}
+          />
+        </div>
+      ) : null}
+
       <main className="main-container">
         <div className="workspace-grid">
           <div className="workspace-col">
-            <PasteBox
-              value={rawInput}
-              onChange={handleInputChange}
-              onGenerate={handleGenerate}
-              onClear={handleClear}
-              validationMessage={validationMessage}
-            />
-            {brief ? (
-              <Highlighter
-                raw={brief.raw}
-                items={brief.items}
-                activeItemId={activeItemId}
-                focusRequestTick={highlightFocusTick}
-                onSelectItem={handleSelectHighlightItem}
-              />
-            ) : null}
+            <div className="tabs-bar" role="tablist" aria-label="Client message views">
+              <button
+                type="button"
+                role="tab"
+                id="tab-request"
+                aria-selected={leftTab === 'request'}
+                aria-controls="panel-request"
+                className={`tab-btn${leftTab === 'request' ? ' tab-btn-active' : ''}`}
+                onClick={() => setLeftTab('request')}
+              >
+                Request
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-reply"
+                aria-selected={leftTab === 'reply'}
+                aria-controls="panel-reply"
+                className={`tab-btn${leftTab === 'reply' ? ' tab-btn-active' : ''}`}
+                onClick={() => setLeftTab('reply')}
+              >
+                Reply
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-later"
+                aria-selected={leftTab === 'later'}
+                aria-controls="panel-later"
+                className={`tab-btn${leftTab === 'later' ? ' tab-btn-active' : ''}`}
+                onClick={() => setLeftTab('later')}
+              >
+                Later request
+              </button>
+            </div>
+
+            {leftTab === 'request' ? (
+              <div
+                id="panel-request"
+                role="tabpanel"
+                aria-labelledby="tab-request"
+                className="tab-panel"
+              >
+                <PasteBox
+                  value={rawInput}
+                  onChange={handleInputChange}
+                  onGenerate={handleGenerate}
+                  onClear={handleClear}
+                  validationMessage={validationMessage}
+                  speechWindow={speechWindow}
+                  aiState={aiState}
+                  onAiStateChange={handleAiStateChange}
+                  aiToggleRef={aiToggleRef}
+                />
+                {brief ? (
+                  <Highlighter
+                    raw={brief.raw}
+                    items={brief.items}
+                    activeItemId={activeItemId}
+                    focusRequestTick={highlightFocusTick}
+                    onSelectItem={handleSelectHighlightItem}
+                  />
+                ) : null}
+              </div>
+            ) : leftTab === 'reply' ? (
+              <div
+                id="panel-reply"
+                role="tabpanel"
+                aria-labelledby="tab-reply"
+                className="tab-panel"
+              >
+                <ReplyCheck
+                  brief={brief}
+                  onApplyReply={persistBrief}
+                  onOverrideStatus={handleOverrideStatus}
+                />
+              </div>
+            ) : (
+              <div
+                id="panel-later"
+                role="tabpanel"
+                aria-labelledby="tab-later"
+                className="tab-panel"
+              >
+                <ScopeGuard brief={brief} onCopyText={handleCopyText} />
+              </div>
+            )}
           </div>
+
           <div className="workspace-col">
             <BriefView
               brief={brief}
@@ -310,6 +673,12 @@ export function App() {
               onCopyText={handleCopyText}
             />
             <Top5 brief={brief} onCopyText={handleCopyText} />
+            <Snapshot
+              brief={brief}
+              onSaveSnapshot={handleSaveSnapshot}
+              onCopyText={handleCopyText}
+              onNotify={showToast}
+            />
           </div>
         </div>
       </main>

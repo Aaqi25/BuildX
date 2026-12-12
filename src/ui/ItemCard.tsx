@@ -1,9 +1,13 @@
-import type { Item } from '../engine/types';
+import type { Item, Status } from '../engine/types';
+import { STATUS_OPTIONS, getStatusMeta } from './statusDisplay';
 
 export interface ItemCardProps {
   item: Item;
   isActive?: boolean;
-  onUpdateItem: (id: string, patch: Partial<Pick<Item, 'question' | 'reason' | 'label'>>) => void;
+  onUpdateItem: (
+    id: string,
+    patch: Partial<Pick<Item, 'question' | 'reason' | 'label' | 'status'>>,
+  ) => void;
   onDeleteItem: (id: string) => void;
   onShowInMessage?: (itemId: string) => void;
   cardRef?: (el: HTMLElement | null) => void;
@@ -29,6 +33,7 @@ export function ItemCard({
   cardRef,
 }: ItemCardProps) {
   const badge = getKindBadge(item.kind);
+  const statusMeta = getStatusMeta(item.status);
   const hasSourceSpan = Boolean(item.quote !== undefined && item.span !== undefined);
 
   return (
@@ -123,6 +128,43 @@ export function ItemCard({
           />
         </div>
       ) : null}
+
+      {item.answer ? (
+        <div className="item-field">
+          <span className="field-label-sm">Reply quote</span>
+          <blockquote className="quote-block" title="Exact words from the client reply">
+            &ldquo;{item.answer.text}&rdquo;
+          </blockquote>
+        </div>
+      ) : null}
+
+      <div className="item-status-row">
+        <span className={statusMeta.chipClass}>
+          <span aria-hidden="true">{statusMeta.icon}</span> {statusMeta.label}
+        </span>
+        <div className="item-card-actions">
+          <label
+            htmlFor={`status-${item.id}`}
+            className="field-label-sm"
+            style={{ marginBottom: 0 }}
+          >
+            Status
+          </label>
+          <select
+            id={`status-${item.id}`}
+            aria-label={`Status for ${item.label}`}
+            className="select-control"
+            value={item.status}
+            onChange={(e) => onUpdateItem(item.id, { status: e.target.value as Status })}
+          >
+            {STATUS_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
     </article>
   );
 }

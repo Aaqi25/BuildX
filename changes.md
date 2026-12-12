@@ -9,28 +9,30 @@ This file tracks every phase, file created or modified, architectural choices, a
 ### Summary
 Initialized the QuoteTrail project at the workspace root (`c:\Users\Aaqil\OneDrive\Desktop\BuildX`) with React 18, TypeScript (strict), Vite, Vitest, React Testing Library, `fast-check`, ESLint, Prettier, and GitHub Actions CI.
 
-### Files Created
-- `package.json` — Dependencies (`react`, `react-dom`) and dev tooling (`vite`, `typescript`, `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, `fast-check`, `eslint`, `prettier`).
-- `tsconfig.json` — Strict TypeScript configuration (`strict: true`, `noUncheckedIndexedAccess: true`, `noUnusedLocals: true`, `noUnusedParameters: true`).
-- `vite.config.ts` — Vite + Vitest configuration with `jsdom` test environment.
-- `.gitignore` — Ignores `node_modules`, `dist`, coverage, and local files.
-- `eslint.config.mjs` & `.prettierrc` — Lint and formatting rules (`@typescript-eslint/no-explicit-any: error`).
-- `.github/workflows/ci.yml` — CI pipeline running `lint`, `typecheck`, `test`, and `build`.
-- `index.html` — Root HTML document for Vite.
-- `src/engine/types.ts` — Pure domain types (`Kind`, `AnswerType`, `Status`, `Item`, `Deliverable`, `Brief`, `Lexicon`, `AnswerEvaluation`, `ScopeGuardResult`).
-- `src/engine/lexicon.json` — Initial lexicon skeleton with seed risk words (`modern`, `quickly`), 4 essentials (`Deadline`, `Pages`, `Content owner`, `Definition of done`), seed deliverable noun (`website`), and deflection patterns.
-- `src/styles/tokens.css` & `src/styles/app.css` — Base CSS design tokens (light & dark mode via `prefers-color-scheme` and `[data-theme]`) and layout styles.
-- `src/ui/App.tsx` & `src/main.tsx` — Minimal application shell ready for Phase 1.
-- `demo/requests.md` — Section 12 regression inputs and expected results.
-- `tests/setup.ts` & `tests/smoke.test.tsx` — Test setup and Phase 0 smoke test.
-- `DECISIONS.md`, `CHANGELOG.md`, `README.md`, `changes.md` — Documentation and decision logs.
+---
 
-### Verification & Adjustments
-- `npm install` — Installed 284 packages (generated `package-lock.json`).
-- `npm run format:check` — Passed (all matched files use Prettier code style).
-- `npm run lint` — Passed (`eslint src tests`, 0 errors/warnings).
+## Phases 1–3 — Core Brief Engine, Verifier, Two-Way Highlights, Reading Spread & Top-5
+
+### Summary
+Implemented the pure TypeScript engine (`scan.ts`, `analyze.ts`, `verify.ts`, `rank.ts`, `top5.ts`) and core UI (`PasteBox.tsx`, `Highlighter.tsx`, `BriefView.tsx`, `ItemCard.tsx`, `Top5.tsx`, `CopyButton.tsx`, `Toast.tsx`). Verified all 8 demo regression inputs, `fast-check` property invariants (I1 & I3), tampered-quote removal, bidirectional highlight navigation, Reading Spread disclosure, and single-paragraph Top-5 generation.
+
+---
+
+## Phases 4–6 — Answer Check, Sticky Gate Bar, Agreement Snapshot, Projects & Scope Guard
+
+### Summary
+Implemented `answerCheck.ts`, `gate.ts`, `snapshot.ts`, `scopeGuard.ts`, and `src/storage/` (`local.ts`, `migrate.ts`, `export.ts`) along with `GateBar.tsx`, `ReplyCheck.tsx`, `Snapshot.tsx`, `ProjectList.tsx`, and `ScopeGuard.tsx`. Added multi-reply history, manual status overrides, versioned snapshots ending with `"Reply YES if this matches."`, `.txt`/`.md`/`.json` export & import with I1 re-verification, in-page clear-all confirmation, and Scope Guard comparison (`"Not covered by any confirmed line"`).
+
+---
+
+## Phases 7–9 — Optional AI Enhancer, Voice Input, Accessibility & Documentation
+
+### Summary
+Implemented default-OFF AI enhancement (`src/ai/enhancer.ts`, `prompt.ts`, `providers.ts`) with explicit consent, memory-only API keys, and automatic fallback to rule-based results. Added Web Speech API voice input (`src/voice/speech.ts`) with graceful hiding/notice on unsupported browsers, system/light/dark theme cycling, `README.md` with deploy & limitations sections, `DECISIONS.md`, `CHANGELOG.md`, and the 3-minute offline demo script in `demo/requests.md`.
+
+### Verification
+- `npm test` — 19 test files, 76 tests passed (unit, `fast-check` property, Section 12 regression, storage, AI fallback, voice, and full UI integration).
 - `npm run typecheck` — Passed (`tsc --noEmit`, 0 errors).
-- `npm test` — Passed (`tests/smoke.test.tsx`: 1 file, 1 test passed).
-- `npm run build` — Passed (`tsc -b && vite build`: 32 modules transformed, emitted `dist/index.html`, CSS, and JS bundles).
-- `npm run dev` — Verified Vite dev server started and served HTTP `200` on `http://localhost:5173/` (and `5174` on clean stop check), then stopped.
-- Adjustment: Added `*.tsbuildinfo` to `.gitignore` so `tsc -b` incremental build cache files are not committed.
+- `npm run lint` — Passed (`eslint src tests`, 0 errors/warnings).
+- `npm run format:check` — Passed (`prettier --check`).
+- `npm run build` — Passed (`tsc -b && vite build`).

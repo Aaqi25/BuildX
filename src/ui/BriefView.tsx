@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Brief, Deliverable, Item } from '../engine/types';
+import type { Brief, Deliverable, Item, Status } from '../engine/types';
 import { exportBriefToText } from '../storage/export';
+import { CopyButton } from './CopyButton';
 import { ItemCard } from './ItemCard';
+import { STATUS_OPTIONS, getStatusMeta } from './statusDisplay';
 
 export interface BriefViewProps {
   brief: Brief | null;
   activeItemId?: string | null;
   itemFocusTick?: number;
   onShowInMessage?: (itemId: string) => void;
-  onUpdateItem: (id: string, patch: Partial<Pick<Item, 'question' | 'reason' | 'label'>>) => void;
+  onUpdateItem: (
+    id: string,
+    patch: Partial<Pick<Item, 'question' | 'reason' | 'label' | 'status'>>,
+  ) => void;
   onDeleteItem: (id: string) => void;
   onAddManualQuestion: (label: string, question: string) => void;
   onUpdateDeliverable: (id: string, text: string) => void;
@@ -125,7 +130,9 @@ export function BriefView({
           ? 'confirmed'
           : targetItem.kind === 'unclear'
             ? 'unclear'
-            : 'missing';
+            : targetItem.manual
+              ? 'questions'
+              : 'missing';
       setCollapsed((prev) => (prev[sectionKey] ? { ...prev, [sectionKey]: false } : prev));
     }
     const el = cardRefs.current.get(activeItemId);
@@ -190,13 +197,11 @@ export function BriefView({
         <h2 id="brief-heading" className="panel-title">
           Draft brief
         </h2>
-        <button
-          type="button"
+        <CopyButton
+          label="Copy whole brief"
           className="btn btn-secondary btn-sm"
-          onClick={() => onCopyText(exportBriefToText(brief), 'whole brief')}
-        >
-          Copy whole brief
-        </button>
+          onCopy={() => onCopyText(exportBriefToText(brief), 'whole brief')}
+        />
       </div>
 
       {unclear.length === 0 ? (
@@ -217,15 +222,13 @@ export function BriefView({
             <span aria-hidden="true">{collapsed.confirmed ? '▸' : '▾'}</span> 1. Confirmed
             requirements ({confirmed.length})
           </button>
-          <button
-            type="button"
+          <CopyButton
+            label="Copy section"
             className="btn btn-ghost btn-sm"
-            onClick={() =>
+            onCopy={() =>
               onCopyText(formatConfirmedSectionText(confirmed), 'Confirmed requirements')
             }
-          >
-            Copy section
-          </button>
+          />
         </div>
         {!collapsed.confirmed ? (
           <div className="brief-section-body">
@@ -263,13 +266,11 @@ export function BriefView({
             <span aria-hidden="true">{collapsed.unclear ? '▸' : '▾'}</span> 2. Unclear wording (
             {unclear.length})
           </button>
-          <button
-            type="button"
+          <CopyButton
+            label="Copy section"
             className="btn btn-ghost btn-sm"
-            onClick={() => onCopyText(formatUnclearSectionText(unclear), 'Unclear wording')}
-          >
-            Copy section
-          </button>
+            onCopy={() => onCopyText(formatUnclearSectionText(unclear), 'Unclear wording')}
+          />
         </div>
         {!collapsed.unclear ? (
           <div className="brief-section-body">
@@ -307,13 +308,11 @@ export function BriefView({
             <span aria-hidden="true">{collapsed.missing ? '▸' : '▾'}</span> 3. Missing decisions (
             {missing.length})
           </button>
-          <button
-            type="button"
+          <CopyButton
+            label="Copy section"
             className="btn btn-ghost btn-sm"
-            onClick={() => onCopyText(formatMissingSectionText(missing), 'Missing decisions')}
-          >
-            Copy section
-          </button>
+            onCopy={() => onCopyText(formatMissingSectionText(missing), 'Missing decisions')}
+          />
         </div>
         {!collapsed.missing ? (
           <div className="brief-section-body">
@@ -324,6 +323,11 @@ export function BriefView({
                 <ItemCard
                   key={item.id}
                   item={item}
+                  isActive={activeItemId === item.id}
+                  cardRef={(el) => {
+                    if (el) cardRefs.current.set(item.id, el);
+                    else cardRefs.current.delete(item.id);
+                  }}
                   onUpdateItem={onUpdateItem}
                   onDeleteItem={onDeleteItem}
                 />
@@ -345,18 +349,16 @@ export function BriefView({
             <span aria-hidden="true">{collapsed.deliverables ? '▸' : '▾'}</span> 4. Deliverables
             checklist ({brief.deliverables.length})
           </button>
-          <button
-            type="button"
+          <CopyButton
+            label="Copy section"
             className="btn btn-ghost btn-sm"
-            onClick={() =>
+            onCopy={() =>
               onCopyText(
                 formatDeliverablesSectionText(brief.deliverables),
                 'Deliverables checklist',
               )
             }
-          >
-            Copy section
-          </button>
+          />
         </div>
         {!collapsed.deliverables ? (
           <div className="brief-section-body">
@@ -422,18 +424,16 @@ export function BriefView({
             aria-expanded={!collapsed.questions}
             onClick={() => toggleSection('questions')}
           >
-            <span aria-hidden="true">{collapsed.questions ? '▸' : '▾'}</span> 5. Questions for
-            the client ({questions.length})
+            <span aria-hidden="true">{collapsed.questions ? '▸' : '▾'}</span> 5. Questions for the
+            client ({questions.length})
           </button>
-          <button
-            type="button"
+          <CopyButton
+            label="Copy section"
             className="btn btn-ghost btn-sm"
-            onClick={() =>
+            onCopy={() =>
               onCopyText(formatQuestionsSectionText(questions), 'Questions for the client')
             }
-          >
-            Copy section
-          </button>
+          />
         </div>
         {!collapsed.questions ? (
           <div className="brief-section-body">
@@ -441,47 +441,80 @@ export function BriefView({
               <p className="empty-hint">No questions pending.</p>
             ) : (
               <ol className="questions-list">
-                {questions.map((item) => (
-                  <li key={item.id} className="question-row">
-                    <div className="question-row-meta">
-                      <span className="chip chip-question">
-                        <span aria-hidden="true">Q</span> QUESTION
-                      </span>
-                      <strong>{item.label}</strong>
-                      {item.manual ? <span className="meta-pill">added by you</span> : null}
-                      {item.manual ? (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={() => onDeleteItem(item.id)}
-                          aria-label={`Delete question ${item.label}`}
-                        >
-                          Delete
-                        </button>
-                      ) : null}
-                    </div>
-                    {item.manual ? (
-                      <div className="item-field">
-                        <label htmlFor={`manual-q-${item.id}`} className="sr-only">
-                          Question text for {item.label}
-                        </label>
-                        <input
-                          id={`manual-q-${item.id}`}
-                          type="text"
-                          className="input-control"
-                          value={item.question ?? ''}
-                          onChange={(e) => onUpdateItem(item.id, { question: e.target.value })}
-                        />
+                {questions.map((item) => {
+                  const statusMeta = getStatusMeta(item.status);
+                  return (
+                    <li
+                      key={item.id}
+                      className={`question-row${activeItemId === item.id ? ' item-card-active' : ''}`}
+                    >
+                      <div className="question-row-meta">
+                        <div className="item-card-title-group">
+                          <span className="chip chip-question">
+                            <span aria-hidden="true">Q</span> QUESTION
+                          </span>
+                          <strong>{item.label}</strong>
+                          <span className={statusMeta.chipClass}>
+                            <span aria-hidden="true">{statusMeta.icon}</span> {statusMeta.label}
+                          </span>
+                          {item.manual ? <span className="meta-pill">added by you</span> : null}
+                        </div>
+                        {item.manual ? (
+                          <div className="item-card-actions">
+                            <label htmlFor={`manual-status-${item.id}`} className="sr-only">
+                              Status for {item.label}
+                            </label>
+                            <select
+                              id={`manual-status-${item.id}`}
+                              className="select-control"
+                              value={item.status}
+                              onChange={(e) =>
+                                onUpdateItem(item.id, { status: e.target.value as Status })
+                              }
+                            >
+                              {STATUS_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => onDeleteItem(item.id)}
+                              aria-label={`Delete question ${item.label}`}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        ) : null}
                       </div>
-                    ) : (
-                      <p className="question-row-text">{item.question}</p>
-                    )}
-                  </li>
-                ))}
+                      {item.manual ? (
+                        <div className="item-field">
+                          <label htmlFor={`manual-q-${item.id}`} className="sr-only">
+                            Question text for {item.label}
+                          </label>
+                          <input
+                            id={`manual-q-${item.id}`}
+                            type="text"
+                            className="input-control"
+                            value={item.question ?? ''}
+                            onChange={(e) => onUpdateItem(item.id, { question: e.target.value })}
+                          />
+                        </div>
+                      ) : (
+                        <p className="question-row-text">{item.question}</p>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             )}
 
-            <form className="inline-add-form inline-add-question" onSubmit={handleAddQuestionSubmit}>
+            <form
+              className="inline-add-form inline-add-question"
+              onSubmit={handleAddQuestionSubmit}
+            >
               <label htmlFor="new-question-label" className="sr-only">
                 Question topic
               </label>

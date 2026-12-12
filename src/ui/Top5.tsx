@@ -1,36 +1,39 @@
 import { useEffect, useState } from 'react';
 import { TOP5_EMPTY_MESSAGE, formatTop5 } from '../engine/top5';
 import type { Brief } from '../engine/types';
+import { CopyButton } from './CopyButton';
 
 export interface Top5Props {
   brief: Brief | null;
   onCopyText: (text: string, label: string) => void;
 }
 
+/**
+ * Editable Top-5 client message panel (Section 5 F8 & Section 7.5).
+ */
 export function Top5({ brief, onCopyText }: Top5Props) {
-  const generated = brief ? formatTop5(brief) : null;
-  const generatedText = generated?.text ?? '';
-  const [draftText, setDraftText] = useState(generatedText);
+  const result = brief ? formatTop5(brief) : null;
+  const generatedText = result ? result.text : '';
+  const hasQuestions = Boolean(result && result.items.length > 0);
+
+  const [editedText, setEditedText] = useState(generatedText);
 
   useEffect(() => {
-    setDraftText(generatedText);
+    setEditedText(generatedText);
   }, [generatedText]);
 
-  if (!brief || !generated) {
+  if (!brief) {
     return (
       <section className="panel" aria-labelledby="top5-heading">
         <h2 id="top5-heading" className="panel-title">
           Top-5 message
         </h2>
         <p className="empty-hint">
-          Generate a brief to assemble a single send-ready paragraph of the top 5 blocking questions.
+          Generate a brief to assemble a single send-ready paragraph with up to 5 top blockers.
         </p>
       </section>
     );
   }
-
-  const hasBlockers = generated.questions.length > 0;
-  const isModified = draftText !== generatedText;
 
   return (
     <section className="panel" aria-labelledby="top5-heading">
@@ -38,48 +41,43 @@ export function Top5({ brief, onCopyText }: Top5Props) {
         <h2 id="top5-heading" className="panel-title">
           Top-5 message
         </h2>
-        {hasBlockers ? (
-          <span className="meta-pill">
-            {generated.questions.length} {generated.questions.length === 1 ? 'question' : 'questions'}
-          </span>
-        ) : null}
+        <div className="item-card-actions">
+          {hasQuestions && editedText !== generatedText ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setEditedText(generatedText)}
+            >
+              Reset
+            </button>
+          ) : null}
+          <CopyButton
+            label="Copy Top-5"
+            className="btn btn-secondary btn-sm"
+            disabled={!hasQuestions}
+            onCopy={() => onCopyText(editedText, 'Top-5 message')}
+          />
+        </div>
       </div>
 
-      {!hasBlockers ? (
-        <p className="empty-hint" role="status">
+      {!hasQuestions ? (
+        <p className="empty-hint" data-testid="top5-empty">
           {TOP5_EMPTY_MESSAGE}
         </p>
       ) : (
-        <>
-          <label htmlFor="top5-message-textarea" className="field-label">
-            Ranked single-paragraph message to copy and send (editable)
+        <div className="item-field">
+          <label htmlFor="top5-textarea" className="field-label-sm">
+            Single-paragraph message ready to edit and paste into chat ({result?.items.length}{' '}
+            {result?.items.length === 1 ? 'question' : 'questions'})
           </label>
           <textarea
-            id="top5-message-textarea"
-            className="request-textarea top5-textarea"
-            rows={4}
-            value={draftText}
-            onChange={(e) => setDraftText(e.target.value)}
+            id="top5-textarea"
+            className="input-control input-textarea-sm"
+            rows={5}
+            value={editedText}
+            onChange={(e) => setEditedText(e.target.value)}
           />
-          <div className="button-row">
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => onCopyText(draftText, 'Top-5 message')}
-            >
-              Copy Top-5 message
-            </button>
-            {isModified ? (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setDraftText(generatedText)}
-              >
-                Reset
-              </button>
-            ) : null}
-          </div>
-        </>
+        </div>
       )}
     </section>
   );
