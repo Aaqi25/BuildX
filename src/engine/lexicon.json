@@ -17,7 +17,7 @@
     {
       "id": "risk-quickly",
       "label": "quickly",
-      "patterns": ["quickly", "fast", "asap", "as soon as possible", "urgent"],
+      "patterns": ["quickly", "fast", "ASAP", "as soon as possible", "urgent"],
       "severity": 5,
       "reason": "No date is given",
       "readings": [
@@ -27,6 +27,172 @@
       ],
       "question": "By what date do you need this live, and is there a fixed event behind it?",
       "answerType": "date"
+    },
+    {
+      "id": "risk-simple",
+      "label": "simple",
+      "patterns": ["simple"],
+      "severity": 3,
+      "reason": "\"Simple\" hides how many features it needs",
+      "readings": ["A single page", "A few static pages", "A site with one interactive feature"],
+      "question": "Which 3 things must it do, and what is not needed?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-like-product",
+      "label": "like Uber / like Amazon / like Airbnb",
+      "patterns": ["like Uber", "like Amazon", "like Airbnb"],
+      "severity": 5,
+      "reason": "Names a large product with many features",
+      "readings": [
+        "A look and feel only",
+        "One core flow of that product",
+        "A full marketplace system"
+      ],
+      "question": "Which exact features of that product do you want?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-user-friendly",
+      "label": "user-friendly",
+      "patterns": ["user-friendly", "user friendly", "easy to use"],
+      "severity": 3,
+      "reason": "No measurable meaning",
+      "readings": [
+        "Clear navigation on a basic site",
+        "Guided flows with onboarding",
+        "Accessibility-focused design"
+      ],
+      "question": "Who will use it, and what is the one task they must finish easily?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-professional",
+      "label": "professional",
+      "patterns": ["professional"],
+      "severity": 2,
+      "reason": "Style and quality are undefined",
+      "readings": ["Standard business template", "Custom branded design"],
+      "question": "Do you have a logo, colours or brand guide?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-seo",
+      "label": "SEO",
+      "patterns": ["SEO-friendly", "SEO friendly", "SEO"],
+      "severity": 3,
+      "reason": "Scope of SEO work is undefined",
+      "readings": [
+        "Basic on-page settings",
+        "Content and keyword planning",
+        "Ongoing optimisation"
+      ],
+      "question": "Which pages and keywords matter, and is ongoing SEO part of this?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-responsive",
+      "label": "responsive",
+      "patterns": ["responsive", "mobile-friendly", "mobile friendly", "mobile"],
+      "severity": 2,
+      "reason": "Level of device support is undefined",
+      "readings": [
+        "Works on phones and desktops",
+        "A separate mobile layout",
+        "A dedicated mobile app"
+      ],
+      "question": "Which devices and browsers must it work on?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-ecommerce",
+      "label": "e-commerce",
+      "patterns": ["e-commerce", "ecommerce", "store", "shop"],
+      "severity": 4,
+      "reason": "Size of the store is undefined",
+      "readings": [
+        "A few products with simple checkout",
+        "A catalogue with inventory",
+        "A full store with accounts and shipping"
+      ],
+      "question": "How many products, which payment methods, and who handles shipping?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-dashboard",
+      "label": "dashboard",
+      "patterns": ["dashboard"],
+      "severity": 3,
+      "reason": "Contents and data source are undefined",
+      "readings": [
+        "A static summary page",
+        "Charts from one data source",
+        "A full admin area with roles"
+      ],
+      "question": "What data, from where, and who sees it?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-integrate",
+      "label": "integrate",
+      "patterns": ["integrate", "integration", "integrations"],
+      "severity": 4,
+      "reason": "Which systems are not named",
+      "readings": ["One embedded widget", "One data connection", "Multiple two-way integrations"],
+      "question": "Which systems must it connect to, and what flows between them?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-ai",
+      "label": "AI",
+      "patterns": ["AI", "smart", "automated"],
+      "severity": 4,
+      "reason": "Capability is undefined",
+      "readings": [
+        "A simple rule-based feature",
+        "A third-party AI service call",
+        "A custom trained model"
+      ],
+      "question": "What should the AI actually do, with what input and output?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-secure",
+      "label": "secure",
+      "patterns": ["secure", "security"],
+      "severity": 3,
+      "reason": "Level of security is undefined",
+      "readings": [
+        "Standard HTTPS and basic protection",
+        "Login and data protection",
+        "Compliance requirements"
+      ],
+      "question": "Is there personal or payment data, and any compliance requirement?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-scalable",
+      "label": "scalable",
+      "patterns": ["scalable"],
+      "severity": 3,
+      "reason": "Expected load is undefined",
+      "readings": [
+        "A small site with few visitors",
+        "Moderate traffic",
+        "High-traffic architecture"
+      ],
+      "question": "How many users do you expect now and in a year?",
+      "answerType": "count"
+    },
+    {
+      "id": "risk-full",
+      "label": "full",
+      "patterns": ["full", "complete", "everything"],
+      "severity": 4,
+      "reason": "\"Full\" has no boundary",
+      "readings": ["The pages listed so far", "A list to be agreed", "Open-ended scope"],
+      "question": "Can you list what must be included for it to count as complete?",
+      "answerType": "criteria"
     }
   ],
   "essentials": [
@@ -36,9 +202,9 @@
       "answerType": "date",
       "severity": 5,
       "confirmPatterns": [
-        "\\b(?:by|before|until|launch(?:ing)?\\s+by|due(?:\\s+by)?)\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\\s+\\d{4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*\\d{4})?|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\b",
-        "\\bin\\s+\\d+\\s+(?:days?|weeks?|months?)\\b",
-        "\\bdeadline\\s*(?:is|:)?\\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\s+[a-z]+|[a-z]+\\s+\\d{1,2}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\b"
+        "\\b(?:by|before|until)\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\\s+\\d{4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*\\d{4})?|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\b",
+        "\\bin\\s+(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)\\s+(?:days?|weeks?|months?)\\b",
+        "\\bdeadline\\s*(?:is|:)?\\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\\s+\\d{4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*\\d{4})?|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\b"
       ],
       "question": "What is the date you need this delivered, and is it fixed?"
     },
@@ -58,7 +224,8 @@
       "answerType": "person",
       "severity": 5,
       "confirmPatterns": [
-        "\\b(?:i|we)(?:'ll|\\s+will|\\s+can)\\s+(?:send|provide|write|supply|share|prepare|give)\\s+(?:you\\s+)?(?:the\\s+)?(?:photos?|images?|text|copy|content|logos?|assets?|materials?)(?:\\s+and\\s+(?:photos?|images?|text|copy|content|logos?|assets?|materials?))*\\b",
+        "\\b(?:i|we)(?:'ll|\\s+will|\\s+can)\\s+(?:send|provide|write|supply|share|prepare|give)\\s+(?:you\\s+)?(?:the\\s+)?(?:photos?|images?|text|copy|content|logos?|assets?|materials?)(?:\\s+(?:and|,)\\s+(?:the\\s+)?(?:photos?|images?|text|copy|content|logos?|assets?|materials?))*\\b",
+        "\\b(?:our\\s+team|my\\s+team|marketing)\\s+(?:will|can)\\s+(?:send|provide|write|supply|share|prepare|give)\\s+(?:you\\s+)?(?:the\\s+)?(?:photos?|images?|text|copy|content|logos?|assets?|materials?)(?:\\s+(?:and|,)\\s+(?:the\\s+)?(?:photos?|images?|text|copy|content|logos?|assets?|materials?))*\\b",
         "\\b(?:content|copy|text|photos?|images?)\\s+(?:is|are)\\s+ready\\b"
       ],
       "question": "Who will provide the text, images and logo, and by when?"
@@ -69,17 +236,131 @@
       "answerType": "criteria",
       "severity": 5,
       "confirmPatterns": [
-        "\\b(?:done\\s+when|finished\\s+when|approved\\s+by|success\\s+means|considered\\s+complete\\s+when)\\b"
+        "\\b(?:done\\s+when|finished\\s+when|approved\\s+by|success\\s+means|considered\\s+complete\\s+when)\\s+[^.!?\\n]{3,120}"
       ],
       "question": "What must be true for you to consider this finished and approved?"
     }
   ],
   "deliverableNouns": [
     {
+      "id": "deliv-online-store",
+      "label": "online store",
+      "patterns": ["online store"],
+      "impliedTbc": ["Products: TBC", "Payment methods: TBC", "Shipping: TBC"]
+    },
+    {
       "id": "deliv-website",
       "label": "website",
       "patterns": ["website", "web site", "site"],
       "impliedTbc": ["Pages: TBC", "Features: TBC", "Content: TBC"]
+    },
+    {
+      "id": "deliv-landing-page",
+      "label": "landing page",
+      "patterns": ["landing page"],
+      "impliedTbc": ["Sections: TBC", "Content: TBC"]
+    },
+    {
+      "id": "deliv-web-app",
+      "label": "web app",
+      "patterns": ["web app"],
+      "impliedTbc": ["Screens: TBC", "Features: TBC", "User roles: TBC"]
+    },
+    {
+      "id": "deliv-mobile-app",
+      "label": "mobile app",
+      "patterns": ["mobile app"],
+      "impliedTbc": ["Platforms: TBC", "Screens: TBC", "Features: TBC"]
+    },
+    {
+      "id": "deliv-app",
+      "label": "app",
+      "patterns": ["app"],
+      "impliedTbc": ["Screens: TBC", "Features: TBC"]
+    },
+    {
+      "id": "deliv-logo",
+      "label": "logo",
+      "patterns": ["logo"],
+      "impliedTbc": ["Formats: TBC", "Revisions: TBC"]
+    },
+    {
+      "id": "deliv-brand",
+      "label": "brand",
+      "patterns": ["brand", "branding"],
+      "impliedTbc": ["Brand guidelines: TBC", "Deliverable formats: TBC"]
+    },
+    {
+      "id": "deliv-blog",
+      "label": "blog",
+      "patterns": ["blog"],
+      "impliedTbc": ["Post layout: TBC", "Content: TBC"]
+    },
+    {
+      "id": "deliv-store",
+      "label": "store",
+      "patterns": ["store"],
+      "impliedTbc": ["Products: TBC", "Payment methods: TBC", "Shipping: TBC"]
+    },
+    {
+      "id": "deliv-shop",
+      "label": "shop",
+      "patterns": ["shop"],
+      "impliedTbc": ["Products: TBC", "Payment methods: TBC", "Shipping: TBC"]
+    },
+    {
+      "id": "deliv-dashboard",
+      "label": "dashboard",
+      "patterns": ["dashboard"],
+      "impliedTbc": ["Data sources: TBC", "User roles: TBC"]
+    },
+    {
+      "id": "deliv-login",
+      "label": "login",
+      "patterns": ["login", "log in"],
+      "impliedTbc": ["Auth method: TBC", "Password reset: TBC"]
+    },
+    {
+      "id": "deliv-sign-up",
+      "label": "sign-up",
+      "patterns": ["sign-up", "sign up", "signup"],
+      "impliedTbc": ["Required fields: TBC", "Verification flow: TBC"]
+    },
+    {
+      "id": "deliv-payment",
+      "label": "payment",
+      "patterns": ["payment", "payments"],
+      "impliedTbc": ["Payment provider: TBC", "Currency: TBC"]
+    },
+    {
+      "id": "deliv-booking",
+      "label": "booking",
+      "patterns": ["booking", "bookings"],
+      "impliedTbc": ["Availability rules: TBC", "Notifications: TBC"]
+    },
+    {
+      "id": "deliv-contact-form",
+      "label": "contact form",
+      "patterns": ["contact form"],
+      "impliedTbc": ["Form fields: TBC", "Recipient email: TBC"]
+    },
+    {
+      "id": "deliv-portfolio",
+      "label": "portfolio",
+      "patterns": ["portfolio"],
+      "impliedTbc": ["Project items: TBC", "Content: TBC"]
+    },
+    {
+      "id": "deliv-newsletter",
+      "label": "newsletter",
+      "patterns": ["newsletter"],
+      "impliedTbc": ["Email provider: TBC", "Signup placement: TBC"]
+    },
+    {
+      "id": "deliv-cms",
+      "label": "CMS",
+      "patterns": ["CMS"],
+      "impliedTbc": ["Editable areas: TBC", "Admin roles: TBC"]
     }
   ],
   "deflectionPatterns": [
