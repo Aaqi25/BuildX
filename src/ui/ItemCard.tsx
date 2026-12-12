@@ -96,6 +96,17 @@ export function ItemCard({
         </div>
       ) : null}
 
+      {item.readings && item.readings.length > 0 ? (
+        <details className="readings-disclosure">
+          <summary className="readings-summary">Possible readings (not facts)</summary>
+          <ul className="readings-list">
+            {item.readings.map((reading, index) => (
+              <li key={`${item.id}-reading-${index}`}>{reading}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
       {item.kind !== 'confirmed' ? (
         <div className="item-field">
           <label htmlFor={`question-${item.id}`} className="field-label-sm">

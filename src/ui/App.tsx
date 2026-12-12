@@ -8,6 +8,7 @@ import { BriefView } from './BriefView';
 import { Highlighter } from './Highlighter';
 import { PasteBox } from './PasteBox';
 import { Toast } from './Toast';
+import { Top5 } from './Top5';
 
 async function writeClipboardText(text: string): Promise<boolean> {
   try {
@@ -308,6 +309,7 @@ export function App() {
               onAddDeliverable={handleAddDeliverable}
               onCopyText={handleCopyText}
             />
+            <Top5 brief={brief} onCopyText={handleCopyText} />
           </div>
         </div>
       </main>

@@ -521,3 +521,27 @@ select:focus-visible,
   outline-offset: 1px;
   font-weight: 600;
 }
+
+.readings-disclosure {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 6px 10px;
+}
+
+.readings-summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.readings-list {
+  margin: 6px 0 2px;
+  padding-left: 18px;
+  font-size: 0.875rem;
+}
+
+.top5-textarea {
+  min-height: 100px;
+}
