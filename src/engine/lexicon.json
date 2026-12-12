@@ -1,0 +1,100 @@
+{
+  "riskWords": [
+    {
+      "id": "risk-modern",
+      "label": "modern",
+      "patterns": ["modern"],
+      "severity": 3,
+      "reason": "A style word with no visual definition",
+      "readings": [
+        "Clean, minimal template look",
+        "Custom designed look with brand styling",
+        "Trend-heavy animated look"
+      ],
+      "question": "Can you share 2 or 3 sites you like, and what you like about each?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "risk-quickly",
+      "label": "quickly",
+      "patterns": ["quickly", "fast", "asap", "as soon as possible", "urgent"],
+      "severity": 5,
+      "reason": "No date is given",
+      "readings": [
+        "A launch-ready basic site",
+        "A phased release with a first version",
+        "A full build on a compressed timeline"
+      ],
+      "question": "By what date do you need this live, and is there a fixed event behind it?",
+      "answerType": "date"
+    }
+  ],
+  "essentials": [
+    {
+      "id": "essential-deadline",
+      "label": "Deadline",
+      "answerType": "date",
+      "severity": 5,
+      "confirmPatterns": [
+        "\\b(?:by|before|until|launch(?:ing)?\\s+by|due(?:\\s+by)?)\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\\s+\\d{4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*\\d{4})?|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\b",
+        "\\bin\\s+\\d+\\s+(?:days?|weeks?|months?)\\b",
+        "\\bdeadline\\s*(?:is|:)?\\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\s+[a-z]+|[a-z]+\\s+\\d{1,2}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\b"
+      ],
+      "question": "What is the date you need this delivered, and is it fixed?"
+    },
+    {
+      "id": "essential-pages",
+      "label": "Pages",
+      "answerType": "count",
+      "severity": 5,
+      "confirmPatterns": [
+        "\\b(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)[\\s-]+(?:pages?|sections?|screens?)\\b"
+      ],
+      "question": "Which pages should the site include (for example home, about, services, contact)?"
+    },
+    {
+      "id": "essential-content-owner",
+      "label": "Content owner",
+      "answerType": "person",
+      "severity": 5,
+      "confirmPatterns": [
+        "\\b(?:i|we)(?:'ll|\\s+will|\\s+can)\\s+(?:send|provide|write|supply|share|prepare|give)\\s+(?:you\\s+)?(?:the\\s+)?(?:photos?|images?|text|copy|content|logos?|assets?|materials?)(?:\\s+and\\s+(?:photos?|images?|text|copy|content|logos?|assets?|materials?))*\\b",
+        "\\b(?:content|copy|text|photos?|images?)\\s+(?:is|are)\\s+ready\\b"
+      ],
+      "question": "Who will provide the text, images and logo, and by when?"
+    },
+    {
+      "id": "essential-definition-of-done",
+      "label": "Definition of done",
+      "answerType": "criteria",
+      "severity": 5,
+      "confirmPatterns": [
+        "\\b(?:done\\s+when|finished\\s+when|approved\\s+by|success\\s+means|considered\\s+complete\\s+when)\\b"
+      ],
+      "question": "What must be true for you to consider this finished and approved?"
+    }
+  ],
+  "deliverableNouns": [
+    {
+      "id": "deliv-website",
+      "label": "website",
+      "patterns": ["website", "web site", "site"],
+      "impliedTbc": ["Pages: TBC", "Features: TBC", "Content: TBC"]
+    }
+  ],
+  "deflectionPatterns": [
+    "you decide",
+    "up to you",
+    "whatever works",
+    "whatever you think",
+    "asap",
+    "as soon as possible",
+    "not sure",
+    "don't know",
+    "dont know",
+    "anything is fine",
+    "surprise me",
+    "later",
+    "tbd"
+  ]
+}
