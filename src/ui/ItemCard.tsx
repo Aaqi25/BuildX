@@ -2,8 +2,11 @@ import type { Item } from '../engine/types';
 
 export interface ItemCardProps {
   item: Item;
+  isActive?: boolean;
   onUpdateItem: (id: string, patch: Partial<Pick<Item, 'question' | 'reason' | 'label'>>) => void;
   onDeleteItem: (id: string) => void;
+  onShowInMessage?: (itemId: string) => void;
+  cardRef?: (el: HTMLElement | null) => void;
 }
 
 function getKindBadge(kind: Item['kind']): { label: string; icon: string; className: string } {
@@ -17,11 +20,23 @@ function getKindBadge(kind: Item['kind']): { label: string; icon: string; classN
   }
 }
 
-export function ItemCard({ item, onUpdateItem, onDeleteItem }: ItemCardProps) {
+export function ItemCard({
+  item,
+  isActive = false,
+  onUpdateItem,
+  onDeleteItem,
+  onShowInMessage,
+  cardRef,
+}: ItemCardProps) {
   const badge = getKindBadge(item.kind);
+  const hasSourceSpan = Boolean(item.quote !== undefined && item.span !== undefined);
 
   return (
-    <article className="item-card" aria-label={`${badge.label}: ${item.label}`}>
+    <article
+      ref={cardRef}
+      className={`item-card${isActive ? ' item-card-active' : ''}`}
+      aria-label={`${badge.label}: ${item.label}`}
+    >
       <div className="item-card-header">
         <div className="item-card-title-group">
           <span className={badge.className}>
@@ -35,18 +50,33 @@ export function ItemCard({ item, onUpdateItem, onDeleteItem }: ItemCardProps) {
           ) : null}
           {item.manual ? <span className="meta-pill">added by you</span> : null}
         </div>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={() => onDeleteItem(item.id)}
-          aria-label={`Delete ${item.label}`}
-        >
-          Delete
-        </button>
+        <div className="item-card-actions">
+          {hasSourceSpan && onShowInMessage ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => onShowInMessage(item.id)}
+            >
+              Show in message
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => onDeleteItem(item.id)}
+            aria-label={`Delete ${item.label}`}
+          >
+            Delete
+          </button>
+        </div>
       </div>
 
       {item.quote !== undefined ? (
-        <blockquote className="quote-block" title="Exact words from the client">
+        <blockquote
+          className={`quote-block${hasSourceSpan && onShowInMessage ? ' quote-block-clickable' : ''}`}
+          title="Exact words from the client"
+          onClick={hasSourceSpan && onShowInMessage ? () => onShowInMessage(item.id) : undefined}
+        >
           &ldquo;{item.quote}&rdquo;
         </blockquote>
       ) : null}

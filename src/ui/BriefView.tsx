@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Brief, Deliverable, Item } from '../engine/types';
 import { exportBriefToText } from '../storage/export';
 import { ItemCard } from './ItemCard';
 
 export interface BriefViewProps {
   brief: Brief | null;
+  activeItemId?: string | null;
+  itemFocusTick?: number;
+  onShowInMessage?: (itemId: string) => void;
   onUpdateItem: (id: string, patch: Partial<Pick<Item, 'question' | 'reason' | 'label'>>) => void;
   onDeleteItem: (id: string) => void;
   onAddManualQuestion: (label: string, question: string) => void;
@@ -87,6 +90,9 @@ function formatQuestionsSectionText(items: Item[]): string {
 
 export function BriefView({
   brief,
+  activeItemId = null,
+  itemFocusTick = 0,
+  onShowInMessage,
   onUpdateItem,
   onDeleteItem,
   onAddManualQuestion,
@@ -103,9 +109,30 @@ export function BriefView({
     questions: false,
   });
 
+  const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
   const [newQuestionLabel, setNewQuestionLabel] = useState('');
   const [newQuestionText, setNewQuestionText] = useState('');
   const [newDeliverableText, setNewDeliverableText] = useState('');
+
+  useEffect(() => {
+    if (!brief || !activeItemId || itemFocusTick === 0) {
+      return;
+    }
+    const targetItem = brief.items.find((i) => i.id === activeItemId);
+    if (targetItem) {
+      const sectionKey: SectionKey =
+        targetItem.kind === 'confirmed'
+          ? 'confirmed'
+          : targetItem.kind === 'unclear'
+            ? 'unclear'
+            : 'missing';
+      setCollapsed((prev) => (prev[sectionKey] ? { ...prev, [sectionKey]: false } : prev));
+    }
+    const el = cardRefs.current.get(activeItemId);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [activeItemId, brief, itemFocusTick]);
 
   if (!brief) {
     return (
@@ -209,6 +236,12 @@ export function BriefView({
                 <ItemCard
                   key={item.id}
                   item={item}
+                  isActive={activeItemId === item.id}
+                  onShowInMessage={onShowInMessage}
+                  cardRef={(el) => {
+                    if (el) cardRefs.current.set(item.id, el);
+                    else cardRefs.current.delete(item.id);
+                  }}
                   onUpdateItem={onUpdateItem}
                   onDeleteItem={onDeleteItem}
                 />
@@ -247,6 +280,12 @@ export function BriefView({
                 <ItemCard
                   key={item.id}
                   item={item}
+                  isActive={activeItemId === item.id}
+                  onShowInMessage={onShowInMessage}
+                  cardRef={(el) => {
+                    if (el) cardRefs.current.set(item.id, el);
+                    else cardRefs.current.delete(item.id);
+                  }}
                   onUpdateItem={onUpdateItem}
                   onDeleteItem={onDeleteItem}
                 />

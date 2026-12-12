@@ -457,3 +457,67 @@ select:focus-visible,
 .inline-add-form .input-control {
   flex: 1 1 180px;
 }
+
+.item-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.item-card-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--focus-ring);
+}
+
+.quote-block-clickable {
+  cursor: pointer;
+}
+
+.quote-block-clickable:hover {
+  background: var(--accent-soft);
+}
+
+.highlighter-surface {
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  line-height: 1.7;
+  font-size: 0.9375rem;
+}
+
+.highlight-token {
+  display: inline;
+  padding: 1px 4px;
+  margin: 0 1px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font: inherit;
+  line-height: inherit;
+}
+
+.hl-confirmed {
+  background: var(--confirmed-bg);
+  color: var(--confirmed-text);
+  border-color: var(--confirmed-border);
+  text-decoration: underline solid 2px;
+  text-underline-offset: 2px;
+}
+
+.hl-unclear {
+  background: var(--highlight-bg);
+  color: var(--text);
+  border-color: var(--highlight-border);
+  text-decoration: underline dashed 2px;
+  text-underline-offset: 2px;
+}
+
+.hl-active {
+  background: var(--highlight-active-bg);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  font-weight: 600;
+}

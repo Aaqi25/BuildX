@@ -5,6 +5,7 @@ import type { Brief, Item } from '../engine/types';
 import { verifyBrief } from '../engine/verify';
 import { createLocalStore, type StorageStatus } from '../storage/local';
 import { BriefView } from './BriefView';
+import { Highlighter } from './Highlighter';
 import { PasteBox } from './PasteBox';
 import { Toast } from './Toast';
 
@@ -55,6 +56,9 @@ export function App() {
   const [storageStatus, setStorageStatus] = useState<StorageStatus>(() => store.getStatus());
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [highlightFocusTick, setHighlightFocusTick] = useState(0);
+  const [itemFocusTick, setItemFocusTick] = useState(0);
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -103,6 +107,7 @@ export function App() {
     }
 
     setValidationMessage(null);
+    setActiveItemId(null);
     const activeProject = store.getActiveProject();
     const nextBrief = analyze(rawInput, DEFAULT_LEXICON, {
       briefId: activeProject?.id,
@@ -115,6 +120,17 @@ export function App() {
     setRawInput('');
     setValidationMessage(null);
     setBrief(null);
+    setActiveItemId(null);
+  }, []);
+
+  const handleShowInMessage = useCallback((itemId: string) => {
+    setActiveItemId(itemId);
+    setHighlightFocusTick((t) => t + 1);
+  }, []);
+
+  const handleSelectHighlightItem = useCallback((itemId: string) => {
+    setActiveItemId(itemId);
+    setItemFocusTick((t) => t + 1);
   }, []);
 
   const handleUpdateItem = useCallback(
@@ -268,10 +284,22 @@ export function App() {
               onClear={handleClear}
               validationMessage={validationMessage}
             />
+            {brief ? (
+              <Highlighter
+                raw={brief.raw}
+                items={brief.items}
+                activeItemId={activeItemId}
+                focusRequestTick={highlightFocusTick}
+                onSelectItem={handleSelectHighlightItem}
+              />
+            ) : null}
           </div>
           <div className="workspace-col">
             <BriefView
               brief={brief}
+              activeItemId={activeItemId}
+              itemFocusTick={itemFocusTick}
+              onShowInMessage={handleShowInMessage}
               onUpdateItem={handleUpdateItem}
               onDeleteItem={handleDeleteItem}
               onAddManualQuestion={handleAddManualQuestion}
