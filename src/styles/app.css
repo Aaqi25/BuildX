@@ -842,3 +842,7 @@ summary:focus-visible,
   gap: 6px;
   cursor: pointer;
 }
+
+.file-import-label:focus-within {
+  box-shadow: var(--focus-ring);
+}

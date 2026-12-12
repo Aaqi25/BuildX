@@ -47,8 +47,7 @@ describe('QuoteTrail Phase 4 UI (Answer Check & Ready-to-quote Gate)', () => {
 
     fireEvent.change(screen.getByLabelText(/Paste the client's message/i), {
       target: {
-        value:
-          "We want a 3-page site by 15 January. I'll send the photos and text.",
+        value: "We want a 3-page site by 15 January. I'll send the photos and text.",
       },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));

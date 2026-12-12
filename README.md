@@ -66,4 +66,4 @@ Open the local Vite URL printed in your terminal. With AI enhancer off (the defa
 
 ## Demo Script
 
-See [demo/requests.md](demo/requests.md) for all 8 regression inputs, 3 reply samples, and the 3-minute offline demo walkthrough.
+See [demo/requests.md](demo/requests.md) for all 8 regression inputs and 3 reply samples, and [demo/demo-script.md](demo/demo-script.md) for the 3-minute offline demo walkthrough.

@@ -511,7 +511,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
           </span>
           {activeProject ? (
             <span
-              className="project-badge"
+              className="app-project-badge"
               data-testid="active-project-name"
               title="Active project"
             >
@@ -520,7 +520,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
           ) : null}
         </div>
 
-        <div className="header-controls">
+        <div className="header-actions">
           <Toast message={toastMessage} />
           <button
             type="button"
@@ -641,6 +641,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
                 className="tab-panel"
               >
                 <ReplyCheck
+                  key={brief ? `${brief.id}:${brief.raw}` : 'none'}
                   brief={brief}
                   onApplyReply={persistBrief}
                   onOverrideStatus={handleOverrideStatus}
@@ -653,7 +654,11 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
                 aria-labelledby="tab-later"
                 className="tab-panel"
               >
-                <ScopeGuard brief={brief} onCopyText={handleCopyText} />
+                <ScopeGuard
+                  key={brief ? `${brief.id}:${brief.raw}` : 'none'}
+                  brief={brief}
+                  onCopyText={handleCopyText}
+                />
               </div>
             )}
           </div>
