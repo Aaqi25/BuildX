@@ -1,47 +1,87 @@
-import lexiconJson from './lexicon.json' with { type: 'json' };
 import { computePriority } from './rank.ts';
+import { loadLexicon } from './lexicon.ts';
 import { scanRaw } from './scan.ts';
-import type { Brief, Deliverable, Item, Lexicon } from './types.ts';
+import { parseMessages, assignMessageRoles, clientRegions, messageIdForSpan } from './parse.ts';
+import { stableHash } from './hash.ts';
+import type {
+  Brief,
+  Deliverable,
+  Item,
+  Lexicon,
+  Option,
+  RiskWordEntry,
+  Role,
+  SourceFormat,
+  TrailEvent,
+} from './types.ts';
 import { verifyBrief } from './verify.ts';
 
-export const defaultLexicon: Lexicon = lexiconJson as Lexicon;
-export const DEFAULT_LEXICON: Lexicon = defaultLexicon;
+export { stableHash } from './hash.ts';
 
-/**
- * Deterministic 32-bit FNV-1a hash used for stable item and brief IDs.
- */
-export function stableHash(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(36);
-}
+export const defaultLexicon: Lexicon = loadLexicon(['core-web']);
+export const DEFAULT_LEXICON: Lexicon = defaultLexicon;
 
 function makeItemId(prefix: string, label: string, span?: [number, number]): string {
   const spanKey = span ? `${span[0]}-${span[1]}` : 'none';
   return `${prefix}-${stableHash(`${prefix}:${label}:${spanKey}`)}`;
 }
 
+const OPTION_KEYS: Option['key'][] = ['A', 'B', 'C', 'D', 'E'];
+
+export function buildChoiceOptions(
+  entry: RiskWordEntry | undefined,
+  readings: readonly string[] | undefined,
+): Option[] {
+  const source = entry?.options && entry.options.length > 0 ? entry.options : (readings ?? []);
+  const options: Option[] = source
+    .slice(0, 4)
+    .map((text, index) => ({ key: OPTION_KEYS[index]!, text }));
+  if (options.length > 0 && options.length < 5) {
+    options.push({
+      key: OPTION_KEYS[options.length]!,
+      text: 'Something else (please describe)',
+      other: true,
+    });
+  }
+  return options;
+}
+
+const CONTENT_OWNER_OPTIONS: Option[] = [
+  { key: 'A', text: 'I will provide the content' },
+  { key: 'B', text: 'You create it' },
+  { key: 'C', text: 'A mix' },
+  { key: 'D', text: 'Something else (please describe)', other: true },
+];
+
 export interface AnalyzeOptions {
   briefId?: string;
   name?: string;
   now?: string;
+  speakerRoles?: Record<string, Role>;
+  enabledPackIds?: string[];
+  customWords?: RiskWordEntry[];
+  useChoiceQuestions?: boolean;
+  messages?: ReturnType<typeof parseMessages>;
 }
 
 /**
- * Pure deterministic analysis pipeline (Section 7.2):
- * Scans raw client text against the lexicon, builds verified confirmed/unclear/missing items
- * and deliverables checklist, computes priorities, and enforces quote integrity via verifyBrief.
+ * Pure deterministic analysis pipeline. Time is supplied by the caller;
+ * this function never reads a clock or randomness.
  */
 export function analyze(
   raw: string,
   lexicon: Lexicon = defaultLexicon,
   options: AnalyzeOptions = {},
 ): Brief {
-  const now = options.now ?? new Date().toISOString();
-  const scan = scanRaw(raw, lexicon);
+  const now = options.now ?? '';
+  const parsed = options.messages ?? parseMessages(raw);
+  const format: SourceFormat = parsed.format;
+  const messages = assignMessageRoles(parsed.messages, options.speakerRoles, format);
+  const regions: [number, number][] =
+    format === 'plain' ? (raw.length > 0 ? [[0, raw.length]] : []) : clientRegions(messages);
+
+  const scan = scanRaw(raw, lexicon, regions);
+  const useChoices = options.useChoiceQuestions !== false;
 
   const confirmedItems: Item[] = [];
   const unclearItems: Item[] = [];
@@ -49,9 +89,21 @@ export function analyze(
   const deliverables: Deliverable[] = [];
   const seenDeliverableTexts = new Set<string>();
 
+  const quotedTrail = (span: [number, number], quote: string): TrailEvent[] => [
+    {
+      type: 'quoted',
+      at: now,
+      source: 'request',
+      ...(messageIdForSpan(messages, span) ? { messageId: messageIdForSpan(messages, span) } : {}),
+      quote,
+      span,
+    },
+  ];
+
   // 1. Deliverable nouns -> confirmed items + deliverables
   for (const match of scan.deliverableMatches) {
     const itemId = makeItemId('conf', match.label, match.span);
+    const messageId = messageIdForSpan(messages, match.span);
     const confirmedItem: Item = {
       id: itemId,
       kind: 'confirmed',
@@ -60,6 +112,8 @@ export function analyze(
       span: match.span,
       status: 'settled',
       priority: 0,
+      ...(messageId ? { messageId } : {}),
+      trail: quotedTrail(match.span, match.quote),
     };
     if (match.matchCount > 1) {
       confirmedItem.matchCount = match.matchCount;
@@ -83,6 +137,7 @@ export function analyze(
   for (const fact of scan.explicitCounts) {
     if (fact.unit === 'languages' || fact.unit === 'revisions') {
       const label = fact.unit === 'languages' ? 'Languages' : 'Revisions';
+      const messageId = messageIdForSpan(messages, fact.span);
       confirmedItems.push({
         id: makeItemId('fact', label, fact.span),
         kind: 'confirmed',
@@ -92,6 +147,8 @@ export function analyze(
         answerType: 'count',
         status: 'settled',
         priority: 0,
+        ...(messageId ? { messageId } : {}),
+        trail: quotedTrail(fact.span, fact.quote),
       });
     }
   }
@@ -99,6 +156,7 @@ export function analyze(
   // 3. Risk words -> unclear items (ordered by first appearance in text)
   for (const match of scan.riskMatches) {
     const { entry } = match;
+    const messageId = messageIdForSpan(messages, match.span);
     const item: Item = {
       id: makeItemId('unclear', entry.label, match.span),
       kind: 'unclear',
@@ -111,6 +169,9 @@ export function analyze(
       answerType: entry.answerType,
       status: 'open',
       priority: computePriority('risk', entry.severity),
+      ...(messageId ? { messageId } : {}),
+      ...(useChoices ? { options: buildChoiceOptions(entry, entry.readings) } : {}),
+      trail: quotedTrail(match.span, match.quote),
     };
     if (match.matchCount > 1) {
       item.matchCount = match.matchCount;
@@ -127,6 +188,7 @@ export function analyze(
     const matched = essentialById.get(essential.id);
     if (matched) {
       confirmedEssentialLabels.add(essential.label);
+      const messageId = messageIdForSpan(messages, matched.span);
       confirmedItems.push({
         id: makeItemId('ess-conf', essential.label, matched.span),
         kind: 'confirmed',
@@ -136,6 +198,8 @@ export function analyze(
         answerType: essential.answerType,
         status: 'settled',
         priority: 0,
+        ...(messageId ? { messageId } : {}),
+        trail: quotedTrail(matched.span, matched.quote),
       });
     } else {
       missingItems.push({
@@ -146,6 +210,9 @@ export function analyze(
         answerType: essential.answerType,
         status: 'open',
         priority: computePriority('essential', essential.severity),
+        ...(useChoices && essential.label === 'Content owner'
+          ? { options: CONTENT_OWNER_OPTIONS.map((option) => ({ ...option })) }
+          : {}),
       });
     }
   }
@@ -183,7 +250,73 @@ export function analyze(
     snapshots: [],
     createdAt: now,
     updatedAt: now,
+    format,
+    messages,
+    speakerRoles: options.speakerRoles ? { ...options.speakerRoles } : {},
+    laterRequests: [],
+    enabledPackIds: options.enabledPackIds ? [...options.enabledPackIds] : ['core-web'],
+    customWords: options.customWords ? [...options.customWords] : [],
+    useChoiceQuestions: useChoices,
   };
 
   return verifyBrief(brief).brief;
+}
+
+/**
+ * Re-runs analysis after a lexicon/role change while preserving human edits,
+ * answered status, chosen options and trail history wherever the item id survives.
+ */
+export function mergeReanalysis(previous: Brief, next: Brief): Brief {
+  const oldById = new Map(previous.items.map((item) => [item.id, item]));
+  const nextIds = new Set(next.items.map((item) => item.id));
+  const mergedItems: Item[] = next.items.map((item) => {
+    const old = oldById.get(item.id);
+    if (!old) return item;
+    return {
+      ...item,
+      question: old.question ?? item.question,
+      reason: old.reason ?? item.reason,
+      label: old.label ?? item.label,
+      status: old.status,
+      ...(old.answer ? { answer: old.answer } : {}),
+      ...(old.chosen ? { chosen: old.chosen } : {}),
+      ...(old.askedNumber !== undefined ? { askedNumber: old.askedNumber } : {}),
+      ...(old.askedAt !== undefined ? { askedAt: old.askedAt } : {}),
+      ...(old.options ? { options: old.options } : {}),
+      ...(old.manual ? { manual: true } : {}),
+      ...(old.trail ? { trail: old.trail } : {}),
+    };
+  });
+
+  for (const old of previous.items) {
+    if (nextIds.has(old.id)) continue;
+    const worthKeeping =
+      old.manual ||
+      Boolean(old.answer) ||
+      Boolean(old.chosen) ||
+      old.status !== (old.kind === 'confirmed' ? 'settled' : 'open') ||
+      (old.trail?.length ?? 0) > 1;
+    if (worthKeeping) {
+      mergedItems.push({ ...old, stale: true });
+    }
+  }
+
+  return {
+    ...next,
+    id: previous.id,
+    name: previous.name ?? next.name,
+    createdAt: previous.createdAt,
+    updatedAt: previous.updatedAt,
+    replyHistory: previous.replyHistory,
+    snapshots: previous.snapshots,
+    laterRequests: previous.laterRequests ?? [],
+    speakerRoles: next.speakerRoles ?? previous.speakerRoles,
+    enabledPackIds: next.enabledPackIds,
+    customWords: next.customWords,
+    useChoiceQuestions: next.useChoiceQuestions,
+    raw: previous.raw,
+    format: next.format,
+    messages: next.messages,
+    items: mergedItems,
+  };
 }

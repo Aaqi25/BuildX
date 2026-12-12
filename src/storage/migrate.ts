@@ -1,15 +1,22 @@
+import { stableHash } from '../engine/hash';
+import { parseMessages } from '../engine/parse';
 import type {
   AnswerType,
   Brief,
   Deliverable,
   Item,
   Kind,
+  Message,
+  Option,
   ReplyEntry,
+  RiskWordEntry,
+  Role,
   SnapshotEntry,
   Status,
+  TrailEvent,
 } from '../engine/types';
 
-export const CURRENT_SCHEMA_VERSION = 1 as const;
+export const CURRENT_SCHEMA_VERSION = 2 as const;
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -22,7 +29,7 @@ export interface ProjectRecord {
 }
 
 export interface StoredState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   activeProjectId: string | null;
   projects: ProjectRecord[];
   theme?: ThemePreference;
@@ -53,6 +60,8 @@ const VALID_ANSWER_TYPES: ReadonlySet<AnswerType> = new Set([
   'criteria',
 ]);
 const VALID_THEMES: ReadonlySet<ThemePreference> = new Set(['light', 'dark', 'system']);
+const VALID_ROLES: ReadonlySet<Role> = new Set(['client', 'me', 'ignored', 'unknown']);
+const VALID_FORMATS: ReadonlySet<string> = new Set(['plain', 'whatsapp', 'email']);
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -80,6 +89,104 @@ export function isValidSpan(value: unknown): value is [number, number] {
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+}
+
+function isRoleMap(value: unknown): value is Record<string, Role> {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return Object.values(value).every(
+    (role) => typeof role === 'string' && VALID_ROLES.has(role as Role),
+  );
+}
+
+function isOption(value: unknown): value is Option {
+  return (
+    isRecord(value) &&
+    typeof value.key === 'string' &&
+    ['A', 'B', 'C', 'D', 'E'].includes(value.key) &&
+    typeof value.text === 'string' &&
+    (value.other === undefined || typeof value.other === 'boolean')
+  );
+}
+
+function isMessage(value: unknown): value is Message {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.id === 'string' &&
+    typeof value.speaker === 'string' &&
+    typeof value.role === 'string' &&
+    VALID_ROLES.has(value.role as Role) &&
+    isValidSpan(value.headerSpan) &&
+    isValidSpan(value.bodySpan) &&
+    typeof value.quotable === 'boolean' &&
+    (value.timestamp === undefined || typeof value.timestamp === 'string') &&
+    (value.quotedReplySpans === undefined ||
+      (Array.isArray(value.quotedReplySpans) && value.quotedReplySpans.every(isValidSpan))) &&
+    (value.nonQuotableSpans === undefined ||
+      (Array.isArray(value.nonQuotableSpans) && value.nonQuotableSpans.every(isValidSpan)))
+  );
+}
+
+function isTrailEvent(value: unknown): value is TrailEvent {
+  if (!isRecord(value) || typeof value.type !== 'string' || typeof value.at !== 'string') {
+    return false;
+  }
+  switch (value.type) {
+    case 'quoted':
+      return (
+        typeof value.quote === 'string' &&
+        isValidSpan(value.span) &&
+        (value.messageId === undefined || typeof value.messageId === 'string')
+      );
+    case 'asked':
+      return typeof value.askedNumber === 'number' && typeof value.question === 'string';
+    case 'answered':
+    case 'confirmed':
+      return (
+        typeof value.replyId === 'string' &&
+        typeof value.quote === 'string' &&
+        isValidSpan(value.span) &&
+        (value.type !== 'answered' ||
+          (typeof value.status === 'string' && VALID_STATUSES.has(value.status as Status)))
+      );
+    case 'overridden':
+      return (
+        typeof value.from === 'string' &&
+        VALID_STATUSES.has(value.from as Status) &&
+        typeof value.to === 'string' &&
+        VALID_STATUSES.has(value.to as Status)
+      );
+    case 'snapshotted':
+      return typeof value.version === 'number';
+    case 'later':
+      return (
+        typeof value.requestId === 'string' &&
+        typeof value.quote === 'string' &&
+        isValidSpan(value.span) &&
+        (value.relation === 'covered' ||
+          value.relation === 'not-covered' ||
+          value.relation === 'differs')
+      );
+    default:
+      return false;
+  }
+}
+
+function isCustomWord(value: unknown): value is RiskWordEntry {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.label === 'string' &&
+    isStringArray(value.phrases) &&
+    isStringArray(value.patterns) &&
+    typeof value.severity === 'number' &&
+    typeof value.reason === 'string' &&
+    isStringArray(value.readings) &&
+    typeof value.question === 'string'
+  );
 }
 
 function isValidItemAnswer(
@@ -160,6 +267,41 @@ export function isValidItem(value: unknown): value is Item {
   if (value.manual !== undefined && typeof value.manual !== 'boolean') {
     return false;
   }
+  if (value.messageId !== undefined && typeof value.messageId !== 'string') {
+    return false;
+  }
+  if (
+    value.options !== undefined &&
+    (!Array.isArray(value.options) || !value.options.every(isOption))
+  ) {
+    return false;
+  }
+  if (value.askedNumber !== undefined && typeof value.askedNumber !== 'number') {
+    return false;
+  }
+  if (value.askedAt !== undefined && typeof value.askedAt !== 'string') {
+    return false;
+  }
+  if (value.chosen !== undefined) {
+    if (
+      !isRecord(value.chosen) ||
+      typeof value.chosen.key !== 'string' ||
+      typeof value.chosen.replyId !== 'string' ||
+      typeof value.chosen.quote !== 'string' ||
+      !isValidSpan(value.chosen.span)
+    ) {
+      return false;
+    }
+  }
+  if (
+    value.trail !== undefined &&
+    (!Array.isArray(value.trail) || !value.trail.every(isTrailEvent))
+  ) {
+    return false;
+  }
+  if (value.stale !== undefined && typeof value.stale !== 'boolean') {
+    return false;
+  }
   return true;
 }
 
@@ -184,18 +326,45 @@ export function isValidDeliverable(value: unknown): value is Deliverable {
 }
 
 function isValidReplyEntry(value: unknown): value is ReplyEntry {
-  return isRecord(value) && typeof value.at === 'string' && typeof value.text === 'string';
+  return (
+    isRecord(value) &&
+    typeof value.at === 'string' &&
+    typeof value.text === 'string' &&
+    (value.id === undefined || typeof value.id === 'string')
+  );
 }
 
 function isValidSnapshotEntry(value: unknown): value is SnapshotEntry {
-  return (
-    isRecord(value) &&
-    typeof value.version === 'number' &&
-    Number.isInteger(value.version) &&
-    value.version >= 1 &&
-    typeof value.at === 'string' &&
-    typeof value.text === 'string'
-  );
+  if (
+    !isRecord(value) ||
+    typeof value.version !== 'number' ||
+    !Number.isInteger(value.version) ||
+    value.version < 1 ||
+    typeof value.at !== 'string' ||
+    typeof value.text !== 'string'
+  ) {
+    return false;
+  }
+  if (value.includedItemIds !== undefined && !isStringArray(value.includedItemIds)) {
+    return false;
+  }
+  if (value.confirmation !== undefined) {
+    const confirmation = value.confirmation;
+    if (
+      !isRecord(confirmation) ||
+      typeof confirmation.status !== 'string' ||
+      !['confirmed', 'acknowledged', 'conditional', 'unclear', 'changes'].includes(
+        confirmation.status,
+      ) ||
+      typeof confirmation.replyId !== 'string' ||
+      typeof confirmation.quote !== 'string' ||
+      !isValidSpan(confirmation.span) ||
+      typeof confirmation.at !== 'string'
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function isValidBrief(value: unknown): value is Brief {
@@ -223,7 +392,92 @@ export function isValidBrief(value: unknown): value is Brief {
   if (typeof value.createdAt !== 'string' || typeof value.updatedAt !== 'string') {
     return false;
   }
+  if (
+    value.format !== undefined &&
+    (typeof value.format !== 'string' || !VALID_FORMATS.has(value.format))
+  ) {
+    return false;
+  }
+  if (
+    value.messages !== undefined &&
+    (!Array.isArray(value.messages) || !value.messages.every(isMessage))
+  ) {
+    return false;
+  }
+  if (value.speakerRoles !== undefined && !isRoleMap(value.speakerRoles)) {
+    return false;
+  }
+  if (
+    value.enabledPackIds !== undefined &&
+    (!Array.isArray(value.enabledPackIds) ||
+      !value.enabledPackIds.every((id) => typeof id === 'string'))
+  ) {
+    return false;
+  }
+  if (
+    value.customWords !== undefined &&
+    (!Array.isArray(value.customWords) || !value.customWords.every(isCustomWord))
+  ) {
+    return false;
+  }
+  if (value.useChoiceQuestions !== undefined && typeof value.useChoiceQuestions !== 'boolean') {
+    return false;
+  }
+  if (
+    value.laterRequests !== undefined &&
+    (!Array.isArray(value.laterRequests) ||
+      !value.laterRequests.every(
+        (request) =>
+          isRecord(request) &&
+          typeof request.id === 'string' &&
+          typeof request.at === 'string' &&
+          typeof request.text === 'string' &&
+          (request.messages === undefined ||
+            (Array.isArray(request.messages) && request.messages.every(isMessage))),
+      ))
+  ) {
+    return false;
+  }
   return true;
+}
+
+function defaultRolesForMessages(messages: Message[]): Record<string, Role> {
+  const speakers = Array.from(
+    new Set(messages.map((message) => message.speaker).filter((name) => name.length > 0)),
+  );
+  const roles: Record<string, Role> = {};
+  speakers.forEach((speaker, index) => {
+    roles[speaker] = index === 0 ? 'client' : 'me';
+  });
+  return roles;
+}
+
+/**
+ * Upgrades a validated v1 Brief to the v2 shape. All additions are literal
+ * defaults; no quote is invented and no confirmed line changes (I1, I2).
+ */
+function upgradeBriefToV2(brief: Brief): Brief {
+  const parsed = parseMessages(brief.raw);
+  const messages = brief.messages ?? parsed.messages;
+  const format = brief.format ?? parsed.format;
+  const speakerRoles = brief.speakerRoles ?? defaultRolesForMessages(messages);
+  const replyHistory = brief.replyHistory.map((entry, index) =>
+    entry.id
+      ? entry
+      : { ...entry, id: `reply-${stableHash(`${entry.at}:${index}:${entry.text}`)}` },
+  );
+
+  return {
+    ...brief,
+    format,
+    messages,
+    speakerRoles,
+    replyHistory,
+    enabledPackIds: brief.enabledPackIds ?? ['core-web'],
+    customWords: brief.customWords ?? [],
+    useChoiceQuestions: brief.useChoiceQuestions ?? true,
+    laterRequests: brief.laterRequests ?? [],
+  };
 }
 
 /**
@@ -232,7 +486,7 @@ export function isValidBrief(value: unknown): value is Brief {
  */
 export function normalizeBrief(value: unknown): Brief | null {
   if (isValidBrief(value)) {
-    return value;
+    return upgradeBriefToV2(value);
   }
   if (!isRecord(value)) {
     return null;
@@ -343,7 +597,7 @@ export function normalizeBrief(value: unknown): Brief | null {
     brief.name = value.name;
   }
 
-  return brief;
+  return upgradeBriefToV2(brief);
 }
 
 function normalizeProjectRecord(value: unknown, fallbackIndex: number): ProjectRecord | null {
@@ -435,7 +689,7 @@ export function migrateStoredState(input: unknown): MigrationResult {
     };
   }
 
-  // Current v1 or legacy v0/unversioned { projects: [...] }
+  // Current v2, or legacy v1/v0/unversioned { projects: [...] }
   if (Array.isArray(input.projects)) {
     const projects: ProjectRecord[] = [];
     for (let i = 0; i < input.projects.length; i += 1) {
@@ -455,7 +709,7 @@ export function migrateStoredState(input: unknown): MigrationResult {
       ...(theme ? { theme } : {}),
     };
 
-    const alreadyV1 =
+    const alreadyCurrent =
       input.schemaVersion === CURRENT_SCHEMA_VERSION &&
       warnings.length === 0 &&
       activeProjectId ===
@@ -463,7 +717,7 @@ export function migrateStoredState(input: unknown): MigrationResult {
 
     return {
       state,
-      migrated: !alreadyV1,
+      migrated: !alreadyCurrent,
       warnings,
     };
   }
@@ -523,7 +777,7 @@ export function migrateStoredState(input: unknown): MigrationResult {
   }
 
   // Fallback for unrecognized shapes
-  warnings.push('Unrecognized storage shape; initialized empty schemaVersion 1 state.');
+  warnings.push('Unrecognized storage shape; initialized empty schemaVersion 2 state.');
   return {
     state: {
       ...createEmptyStoredState(),

@@ -1,10 +1,19 @@
 import { defaultLexicon, stableHash } from './analyze.ts';
-import { normalizeCountUnit, parseCountValue, scanRaw } from './scan.ts';
-import type { Brief, Item, Lexicon, ScopeGuardItem, ScopeGuardResult } from './types.ts';
+import { compileLiteralPattern, normalizeCountUnit, parseCountValue, scanRaw } from './scan.ts';
+import type {
+  Brief,
+  CombinedSignal,
+  Item,
+  Lexicon,
+  ScopeGuardItem,
+  ScopeGuardResult,
+  WordingSignal,
+} from './types.ts';
 import { verifyQuote } from './verify.ts';
 
 export const SCOPE_GUARD_HEADING = 'Not covered by any confirmed line';
 export const SCOPE_GUARD_LABEL = 'suggestions';
+export const SCOPE_REPLY_DRAFT_HEADING = 'Draft reply (neutral wording)';
 
 const STOPWORDS = new Set([
   'the',
@@ -94,6 +103,104 @@ interface ExtractedCandidate {
   countInfo: { count: number; unit: string } | null;
 }
 
+const ACTION_VERB_REGEX =
+  /\b(?:add|include|build|create|make|change|update|fix|redesign|redo|remove|move|switch|replace|send|write|design|extend|expand)\b/i;
+
+function sentenceSpan(raw: string, start: number, end: number): [number, number] {
+  let sentenceStart = start;
+  while (sentenceStart > 0 && !/[.!?\n\r]/u.test(raw[sentenceStart - 1] ?? '')) {
+    sentenceStart -= 1;
+  }
+  let sentenceEnd = end;
+  while (sentenceEnd < raw.length && !/[.!?\n\r]/u.test(raw[sentenceEnd] ?? '')) {
+    sentenceEnd += 1;
+  }
+  return [sentenceStart, sentenceEnd];
+}
+
+/**
+ * Finds framing/summary wording in a later request (Section 7.8 addendum).
+ * All phrases are literal strings from the active lexicon (I12).
+ */
+export function extractWordingSignals(laterRequest: string, lexicon: Lexicon): WordingSignal[] {
+  const signals: WordingSignal[] = [];
+  const seen = new Set<string>();
+  for (const creep of lexicon.creepPhrases ?? []) {
+    const regex = compileLiteralPattern(creep.phrase);
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(laterRequest)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      const key = `${start}-${end}`;
+      if (seen.has(key)) continue;
+      if (creep.requiresActionVerb) {
+        const window = laterRequest.slice(end, Math.min(laterRequest.length, end + 60));
+        if (!ACTION_VERB_REGEX.test(window)) continue;
+      }
+      seen.add(key);
+      signals.push({
+        id: `signal-${stableHash(`${creep.id}:${start}-${end}`)}`,
+        phrase: creep.phrase,
+        kind: creep.kind,
+        note: creep.note,
+        quote: laterRequest.slice(start, end),
+        span: [start, end],
+        sentenceSpan: sentenceSpan(laterRequest, start, end),
+      });
+      if (match[0].length === 0) break;
+    }
+  }
+  return signals.sort((a, b) => a.span[0] - b.span[0]);
+}
+
+function overlaps(a: [number, number], b: [number, number]): boolean {
+  return a[0] < b[1] && b[0] < a[1];
+}
+
+function buildCombined(
+  brief: Brief,
+  signals: WordingSignal[],
+  uncovered: ScopeGuardItem[],
+  differences: ScopeGuardItem[],
+  laterRequest: string,
+): CombinedSignal[] {
+  const items: CombinedSignal[] = [];
+  const settled = brief.items.filter(
+    (item) => item.status === 'settled' || item.kind === 'confirmed',
+  );
+
+  for (const signal of signals) {
+    const nearby = [...uncovered, ...differences].find(
+      (item) => overlaps(item.span, signal.sentenceSpan) || overlaps(item.span, signal.span),
+    );
+    let reopenSettled: CombinedSignal['reopenSettled'];
+    if (signal.kind === 'reopen' && settled.length > 0) {
+      const sentence = laterRequest
+        .slice(signal.sentenceSpan[0], signal.sentenceSpan[1])
+        .toLowerCase();
+      const match = settled.find((item) => sentence.includes(item.label.toLowerCase()));
+      const chosen = match ?? settled[0];
+      if (chosen) {
+        reopenSettled = { itemId: chosen.id, label: chosen.label };
+      }
+    }
+    items.push({
+      id: `combined-${signal.id}`,
+      signals: [signal],
+      item: nearby ?? {
+        id: `signal-only-${signal.id}`,
+        label: signal.phrase,
+        quote: signal.quote,
+        span: signal.span,
+      },
+      itemKind: nearby && differences.some((d) => d.id === nearby.id) ? 'difference' : 'uncovered',
+      note: signal.note,
+      ...(reopenSettled ? { reopenSettled } : {}),
+    });
+  }
+  return items;
+}
+
 /**
  * Compares a later client request against confirmed lines and settled answers
  * per Section 7.8.
@@ -109,6 +216,8 @@ export function checkScope(
       uncovered: [],
       covered: [],
       differences: [],
+      signals: [],
+      combined: [],
     };
   }
 
@@ -252,11 +361,14 @@ export function checkScope(
     }
   }
 
+  const signals = extractWordingSignals(laterRequest, lexicon);
   return {
     raw: laterRequest,
     uncovered,
     covered,
     differences,
+    signals,
+    combined: buildCombined(brief, signals, uncovered, differences, laterRequest),
   };
 }
 
@@ -269,17 +381,57 @@ export function formatScopeGuardText(result: ScopeGuardResult): string {
 
   if (result.uncovered.length === 0 && result.differences.length === 0) {
     lines.push('- All detected items match confirmed lines.');
-    return lines.join('\n');
+  } else {
+    for (const item of result.uncovered) {
+      lines.push(`- ${item.label}: "${item.quote}"`);
+    }
+
+    for (const diff of result.differences) {
+      const detail = diff.differsFrom?.detail ?? 'differs from confirmed line';
+      lines.push(`- ${diff.label}: "${diff.quote}" — ${detail}`);
+    }
   }
 
-  for (const item of result.uncovered) {
-    lines.push(`- ${item.label}: "${item.quote}"`);
+  if (result.signals.length > 0) {
+    lines.push('');
+    lines.push('Wording signals (not conclusions):');
+    for (const signal of result.signals) {
+      lines.push(`- "${signal.quote}" — ${signal.note}`);
+    }
   }
 
-  for (const diff of result.differences) {
-    const detail = diff.differsFrom?.detail ?? 'differs from confirmed line';
-    lines.push(`- ${diff.label}: "${diff.quote}" — ${detail}`);
+  return lines.join('\n');
+}
+
+/**
+ * Builds a neutral reply draft for a later request. It asks questions and
+ * never asserts scope, cost, time, or authority (I11, I13).
+ */
+export function buildScopeReplyDraft(result: ScopeGuardResult): string {
+  const lines: string[] = ['Thanks for the update. Before I change anything, could you confirm:'];
+  const seen = new Set<string>();
+
+  for (const item of [...result.uncovered, ...result.differences]) {
+    const key = `item:${item.label.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lines.push(`- Is "${item.quote}" part of what we already confirmed, or a separate new item?`);
   }
 
+  for (const signal of result.signals) {
+    if (signal.kind !== 'minimizer' && signal.kind !== 'reopen') continue;
+    const key = `signal:${signal.kind}:${signal.phrase.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lines.push(
+      `- When you say "${signal.phrase}", should I treat it as a change to a confirmed line?`,
+    );
+  }
+
+  if (lines.length === 1) {
+    lines.push('- Do any of these items change what we already confirmed?');
+  }
+
+  lines.push('Once you confirm, I will update the brief to match.');
   return lines.join('\n');
 }

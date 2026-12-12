@@ -1,0 +1,65 @@
+{
+  "id": "hinglish",
+  "name": "Hinglish (unreviewed)",
+  "language": "hi-Latn",
+  "version": 1,
+  "reviewed": false,
+  "reviewReason": "Needs review by a native speaker before default-on use",
+  "riskWords": [
+    {
+      "id": "hg-jaldi",
+      "label": "jaldi",
+      "phrases": ["jaldi", "jaldi se", "fatafat", "turant"],
+      "patterns": ["jaldi", "jaldi se", "fatafat", "turant"],
+      "severity": 5,
+      "reason": "No date is given",
+      "readings": ["A quick first version", "A phased release", "A full build on a tight plan"],
+      "question": "Kab tak chahiye, aur koi fixed event hai kya?",
+      "answerType": "date"
+    },
+    {
+      "id": "hg-simple",
+      "label": "simple sa",
+      "phrases": ["simple sa", "bas simple"],
+      "patterns": ["simple sa", "bas simple"],
+      "severity": 3,
+      "reason": "Simplicity hides how many features are needed",
+      "readings": ["A single page", "A few static pages", "A page with one interactive feature"],
+      "question": "Kaun si cheezein zaroori hain, aur kya nahi chahiye?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "hg-modern",
+      "label": "modern sa",
+      "phrases": ["modern sa"],
+      "patterns": ["modern sa"],
+      "severity": 3,
+      "reason": "A style word with no visual definition",
+      "readings": ["A clean template look", "A custom brand look", "A bold animated look"],
+      "question": "Kuch sites share kar sakte hain jo aapko pasand hain?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "hg-professional",
+      "label": "professional type",
+      "phrases": ["professional type"],
+      "patterns": ["professional type"],
+      "severity": 2,
+      "reason": "Style and quality are undefined",
+      "readings": ["A standard business look", "A custom branded look"],
+      "question": "Aapke paas logo, colours ya brand guide hai?",
+      "answerType": "criteria"
+    }
+  ],
+  "deliverableNouns": [
+    {
+      "id": "hg-website",
+      "label": "website",
+      "phrases": ["website", "site"],
+      "patterns": ["website", "site"],
+      "impliedTbc": ["Pages: TBC", "Content: TBC"]
+    }
+  ],
+  "creepPhrases": [],
+  "deflectionPatterns": ["kuch bhi chalega", "tum dekh lo", "aap dekh lo", "baad mein"]
+}

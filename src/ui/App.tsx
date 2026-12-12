@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { enhanceWithFallback } from '../ai/enhancer';
 import { createAiProvider, type FetchLike } from '../ai/providers';
-import { analyze, defaultLexicon, stableHash } from '../engine/analyze';
+import { systemClock, type Clock } from '../clock';
+import { analyze, mergeReanalysis, stableHash } from '../engine/analyze';
+import { loadLexicon } from '../engine/lexicon';
+import { parseMessages } from '../engine/parse';
 import { computePriority } from '../engine/rank';
-import type { Brief, Item, Status } from '../engine/types';
+import type { Brief, Item, Role, Status } from '../engine/types';
 import { verifyBrief } from '../engine/verify';
 import { importProjectFromJson } from '../storage/export';
 import { createLocalStore, type StorageStatus } from '../storage/local';
@@ -12,11 +15,15 @@ import type { SpeechWindowLike } from '../voice/speech';
 import { BriefView } from './BriefView';
 import { GateBar } from './GateBar';
 import { Highlighter } from './Highlighter';
+import { LexiconSettings } from './LexiconSettings';
+import { MessageThread } from './MessageThread';
 import { DEFAULT_AI_CONTROLS_STATE, PasteBox, type AiControlsState } from './PasteBox';
 import { ProjectList } from './ProjectList';
 import { ReplyCheck } from './ReplyCheck';
 import { ScopeGuard } from './ScopeGuard';
 import { Snapshot } from './Snapshot';
+import { SpeakerMap } from './SpeakerMap';
+import { Templates } from './Templates';
 import { Toast } from './Toast';
 import { Top5 } from './Top5';
 
@@ -66,10 +73,24 @@ function applyThemePreference(theme: ThemePreference): void {
 export interface AppProps {
   speechWindow?: SpeechWindowLike | null;
   aiFetchImpl?: FetchLike;
+  clock?: Clock;
 }
 
-export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
-  const store = useMemo(() => createLocalStore(), []);
+function defaultSpeakerRoles(
+  messages: ReturnType<typeof parseMessages>['messages'],
+): Record<string, Role> {
+  const speakers = Array.from(
+    new Set(messages.map((message) => message.speaker).filter((name) => name.length > 0)),
+  );
+  const roles: Record<string, Role> = {};
+  speakers.forEach((speaker, index) => {
+    roles[speaker] = index === 0 ? 'client' : 'me';
+  });
+  return roles;
+}
+
+export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps = {}) {
+  const store = useMemo(() => createLocalStore({ clock }), [clock]);
 
   const initialLoad = useMemo(() => store.load(), [store]);
   const [projects, setProjects] = useState<ProjectRecord[]>(() => initialLoad.state.projects);
@@ -101,6 +122,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
   const [leftTab, setLeftTab] = useState<'request' | 'reply' | 'later'>('request');
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [aiState, setAiState] = useState<AiControlsState>(DEFAULT_AI_CONTROLS_STATE);
+  const [speakerRoles, setSpeakerRoles] = useState<Record<string, Role>>({});
 
   const toastTimerRef = useRef<number | null>(null);
   const aiToggleRef = useRef<HTMLInputElement>(null);
@@ -173,10 +195,24 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
     setValidationMessage(null);
     setActiveItemId(null);
     const activeProject = store.getActiveProject();
-    const baseBrief = analyze(rawInput, defaultLexicon, {
+    const activeBrief = activeProject?.brief;
+    const parsed = parseMessages(rawInput);
+    const roles = parsed.format === 'plain' ? {} : defaultSpeakerRoles(parsed.messages);
+    const lexicon = loadLexicon(
+      activeBrief?.enabledPackIds ?? ['core-web'],
+      activeBrief?.customWords ?? [],
+    );
+    const baseBrief = analyze(rawInput, lexicon, {
       briefId: activeProject?.id,
       name: activeProject?.name ?? 'Client Brief',
+      now: clock.nowIso(),
+      speakerRoles: roles,
+      messages: parsed,
+      enabledPackIds: activeBrief?.enabledPackIds ?? ['core-web'],
+      customWords: activeBrief?.customWords ?? [],
+      useChoiceQuestions: activeBrief?.useChoiceQuestions ?? true,
     });
+    setSpeakerRoles(roles);
     persistBrief(baseBrief);
 
     if (aiState.enabled) {
@@ -232,13 +268,54 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
           }));
         });
     }
-  }, [aiFetchImpl, aiState, persistBrief, rawInput, store]);
+  }, [aiFetchImpl, aiState, clock, persistBrief, rawInput, store]);
+
+  const handleSpeakerRoleChange = useCallback((speaker: string, role: Role) => {
+    setSpeakerRoles((prev) => ({ ...prev, [speaker]: role }));
+  }, []);
+
+  const handleApplySpeakerRoles = useCallback(() => {
+    if (!brief) return;
+    const lexicon = loadLexicon(brief.enabledPackIds ?? ['core-web'], brief.customWords ?? []);
+    const next = analyze(brief.raw, lexicon, {
+      briefId: brief.id,
+      name: brief.name,
+      now: clock.nowIso(),
+      speakerRoles,
+      enabledPackIds: brief.enabledPackIds,
+      customWords: brief.customWords,
+      useChoiceQuestions: brief.useChoiceQuestions,
+    });
+    persistBrief(mergeReanalysis(brief, next));
+    setActiveItemId(null);
+  }, [brief, clock, persistBrief, speakerRoles]);
+
+  const handleApplyLexicon = useCallback(
+    (packIds: string[], customWords: NonNullable<Brief['customWords']>) => {
+      if (!brief) return;
+      const lexicon = loadLexicon(packIds, customWords);
+      const next = analyze(brief.raw, lexicon, {
+        briefId: brief.id,
+        name: brief.name,
+        now: clock.nowIso(),
+        speakerRoles,
+        enabledPackIds: packIds,
+        customWords,
+        useChoiceQuestions: brief.useChoiceQuestions,
+      });
+      persistBrief(mergeReanalysis(brief, next));
+      setActiveItemId(null);
+      showToast('Word packs updated');
+    },
+    [brief, clock, persistBrief, showToast, speakerRoles],
+  );
 
   const handleClear = useCallback(() => {
     setRawInput('');
     setValidationMessage(null);
     setBrief(null);
     setActiveItemId(null);
+    setSpeakerRoles({});
   }, []);
 
   const handleShowInMessage = useCallback((itemId: string) => {
@@ -257,7 +334,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       if (!brief) {
         return;
       }
-      const now = new Date().toISOString();
+      const now = clock.nowIso();
       const nextItems = brief.items.map((item) => (item.id === id ? { ...item, ...patch } : item));
       persistBrief({
         ...brief,
@@ -265,7 +342,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
         updatedAt: now,
       });
     },
-    [brief, persistBrief],
+    [brief, clock, persistBrief],
   );
 
   const handleOverrideStatus = useCallback(
@@ -277,7 +354,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       if (!brief) {
         return;
       }
-      const now = new Date().toISOString();
+      const now = clock.nowIso();
       const nextItems = brief.items.map((item) => {
         if (item.id !== itemId) return item;
         if (status === 'settled' && matchedAnswer && !item.answer) {
@@ -291,7 +368,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
         updatedAt: now,
       });
     },
-    [brief, persistBrief],
+    [brief, clock, persistBrief],
   );
 
   const handleDeleteItem = useCallback(
@@ -299,7 +376,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       if (!brief) {
         return;
       }
-      const now = new Date().toISOString();
+      const now = clock.nowIso();
       persistBrief({
         ...brief,
         items: brief.items.filter((item) => item.id !== id),
@@ -307,7 +384,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
         updatedAt: now,
       });
     },
-    [brief, persistBrief],
+    [brief, clock, persistBrief],
   );
 
   const handleAddManualQuestion = useCallback(
@@ -315,7 +392,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       if (!brief) {
         return;
       }
-      const now = new Date().toISOString();
+      const now = clock.nowIso();
       const id = `manual-q-${stableHash(`${label}:${question}:${brief.items.length}:${now}`)}`;
       const manualItem: Item = {
         id,
@@ -332,7 +409,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
         updatedAt: now,
       });
     },
-    [brief, persistBrief],
+    [brief, clock, persistBrief],
   );
 
   const handleUpdateDeliverable = useCallback(
@@ -340,14 +417,14 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       if (!brief) {
         return;
       }
-      const now = new Date().toISOString();
+      const now = clock.nowIso();
       persistBrief({
         ...brief,
         deliverables: brief.deliverables.map((d) => (d.id === id ? { ...d, text } : d)),
         updatedAt: now,
       });
     },
-    [brief, persistBrief],
+    [brief, clock, persistBrief],
   );
 
   const handleDeleteDeliverable = useCallback(
@@ -355,14 +432,14 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       if (!brief) {
         return;
       }
-      const now = new Date().toISOString();
+      const now = clock.nowIso();
       persistBrief({
         ...brief,
         deliverables: brief.deliverables.filter((d) => d.id !== id),
         updatedAt: now,
       });
     },
-    [brief, persistBrief],
+    [brief, clock, persistBrief],
   );
 
   const handleAddDeliverable = useCallback(
@@ -370,7 +447,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       if (!brief) {
         return;
       }
-      const now = new Date().toISOString();
+      const now = clock.nowIso();
       const id = `manual-deliv-${stableHash(`${text}:${brief.deliverables.length}:${now}`)}`;
       persistBrief({
         ...brief,
@@ -386,7 +463,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
         updatedAt: now,
       });
     },
-    [brief, persistBrief],
+    [brief, clock, persistBrief],
   );
 
   const handleSaveSnapshot = useCallback(
@@ -416,6 +493,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       setBrief(null);
       setRawInput('');
       setActiveItemId(null);
+      setSpeakerRoles({});
       showToast(`Created project ${name}`);
     },
     [showToast, store, syncFromStore],
@@ -429,6 +507,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       setRawInput(selected?.brief.raw ?? '');
       setBrief(selected && selected.brief.raw.trim().length > 0 ? selected.brief : null);
       setActiveItemId(null);
+      setSpeakerRoles(selected?.brief.speakerRoles ?? {});
       setValidationMessage(null);
     },
     [store, syncFromStore],
@@ -454,6 +533,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       setRawInput(nextActive?.brief.raw ?? '');
       setBrief(nextActive && nextActive.brief.raw.trim().length > 0 ? nextActive.brief : null);
       setActiveItemId(null);
+      setSpeakerRoles(nextActive?.brief.speakerRoles ?? {});
       showToast('Deleted project');
     },
     [showToast, store, syncFromStore],
@@ -472,6 +552,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
       setRawInput(importedBrief.raw);
       setBrief(importedBrief.raw.trim().length > 0 ? importedBrief : null);
       setActiveItemId(null);
+      setSpeakerRoles(importedBrief.speakerRoles ?? {});
       showToast(
         result.warnings.length > 0
           ? `Imported ${result.project.name} (${result.warnings[0]})`
@@ -488,6 +569,7 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
     setBrief(null);
     setActiveItemId(null);
     setValidationMessage(null);
+    setSpeakerRoles({});
     showToast('Cleared all local data');
   }, [showToast, store, syncFromStore]);
 
@@ -623,7 +705,26 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
                   onAiStateChange={handleAiStateChange}
                   aiToggleRef={aiToggleRef}
                 />
-                {brief ? (
+                {brief && brief.format && brief.format !== 'plain' && brief.messages ? (
+                  <>
+                    <MessageThread
+                      raw={brief.raw}
+                      messages={brief.messages}
+                      items={brief.items}
+                      activeItemId={activeItemId}
+                      onSelectItem={handleSelectHighlightItem}
+                    />
+                    <SpeakerMap
+                      messages={brief.messages}
+                      roles={speakerRoles}
+                      onChange={handleSpeakerRoleChange}
+                      onApply={handleApplySpeakerRoles}
+                      dirty={
+                        JSON.stringify(speakerRoles) !== JSON.stringify(brief.speakerRoles ?? {})
+                      }
+                    />
+                  </>
+                ) : brief ? (
                   <Highlighter
                     raw={brief.raw}
                     items={brief.items}
@@ -678,9 +779,23 @@ export function App({ speechWindow, aiFetchImpl }: AppProps = {}) {
               onCopyText={handleCopyText}
             />
             <Top5 brief={brief} onCopyText={handleCopyText} />
+            <Templates brief={brief} onCopyText={handleCopyText} />
+            {brief ? (
+              <LexiconSettings
+                key={`${brief.id}:${(brief.enabledPackIds ?? []).join(',')}:${(
+                  brief.customWords ?? []
+                )
+                  .map((word) => word.id)
+                  .join(',')}`}
+                enabledPackIds={brief.enabledPackIds ?? ['core-web']}
+                customWords={brief.customWords ?? []}
+                onApply={handleApplyLexicon}
+              />
+            ) : null}
             <Snapshot
               brief={brief}
               onSaveSnapshot={handleSaveSnapshot}
+              onConfirmSnapshot={persistBrief}
               onCopyText={handleCopyText}
               onNotify={showToast}
             />

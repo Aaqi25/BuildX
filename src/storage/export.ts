@@ -1,4 +1,5 @@
 import type { Brief, Deliverable, Item } from '../engine/types';
+import { verifyBrief as verifyBriefFn } from '../engine/verify';
 import {
   CURRENT_SCHEMA_VERSION,
   isRecord,
@@ -11,7 +12,7 @@ export const READINGS_LABEL = 'Possible readings (not facts)';
 export const MANUAL_ITEM_LABEL = 'added by you';
 
 export interface ExportedProjectFile {
-  schemaVersion: 1;
+  schemaVersion: 2;
   exportedAt: string;
   project: ProjectRecord;
 }
@@ -355,50 +356,30 @@ export function importProjectFromJson(
       return { ok: false, error: 'Invalid project JSON: "project" must be an object.' };
     }
     const rawProject = parsed.project;
-    if (!isValidBrief(rawProject.brief)) {
-      const migrated = normalizeBrief(rawProject.brief);
-      if (!migrated) {
-        return { ok: false, error: 'Invalid project JSON: brief data failed validation.' };
-      }
-      warnings.push('Migrated legacy brief fields during import.');
-      const name =
-        typeof rawProject.name === 'string' && rawProject.name.trim().length > 0
-          ? rawProject.name.trim()
-          : migrated.name?.trim() || 'Imported Project';
-      candidateProject = {
-        id:
-          typeof rawProject.id === 'string' && rawProject.id.trim().length > 0
-            ? rawProject.id
-            : migrated.id,
-        name,
-        brief: { ...migrated, name },
-        createdAt:
-          typeof rawProject.createdAt === 'string' ? rawProject.createdAt : migrated.createdAt,
-        updatedAt:
-          typeof rawProject.updatedAt === 'string' ? rawProject.updatedAt : migrated.updatedAt,
-      };
-    } else {
-      const name =
-        typeof rawProject.name === 'string' && rawProject.name.trim().length > 0
-          ? rawProject.name.trim()
-          : rawProject.brief.name?.trim() || 'Imported Project';
-      candidateProject = {
-        id:
-          typeof rawProject.id === 'string' && rawProject.id.trim().length > 0
-            ? rawProject.id
-            : rawProject.brief.id,
-        name,
-        brief: { ...rawProject.brief, name },
-        createdAt:
-          typeof rawProject.createdAt === 'string'
-            ? rawProject.createdAt
-            : rawProject.brief.createdAt,
-        updatedAt:
-          typeof rawProject.updatedAt === 'string'
-            ? rawProject.updatedAt
-            : rawProject.brief.updatedAt,
-      };
+    const wasStrictlyValid = isValidBrief(rawProject.brief);
+    const normalized = normalizeBrief(rawProject.brief);
+    if (!normalized) {
+      return { ok: false, error: 'Invalid project JSON: brief data failed validation.' };
     }
+    if (!wasStrictlyValid) {
+      warnings.push('Migrated legacy brief fields during import.');
+    }
+    const name =
+      typeof rawProject.name === 'string' && rawProject.name.trim().length > 0
+        ? rawProject.name.trim()
+        : normalized.name?.trim() || 'Imported Project';
+    candidateProject = {
+      id:
+        typeof rawProject.id === 'string' && rawProject.id.trim().length > 0
+          ? rawProject.id
+          : normalized.id,
+      name,
+      brief: { ...normalized, name },
+      createdAt:
+        typeof rawProject.createdAt === 'string' ? rawProject.createdAt : normalized.createdAt,
+      updatedAt:
+        typeof rawProject.updatedAt === 'string' ? rawProject.updatedAt : normalized.updatedAt,
+    };
   } else if ('brief' in parsed) {
     const brief = normalizeBrief(parsed.brief);
     if (!brief) {
@@ -430,7 +411,7 @@ export function importProjectFromJson(
     };
   }
 
-  const verify = options.verifyFn ?? enforceQuoteIntegrity;
+  const verify = options.verifyFn ?? verifyBriefFn;
   const verified = verify(candidateProject.brief);
   const integrityResult = enforceQuoteIntegrity(verified.brief);
   const allDropped = [...new Set([...verified.dropped, ...integrityResult.dropped])];

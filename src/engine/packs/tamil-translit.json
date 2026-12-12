@@ -1,0 +1,32 @@
+{
+  "id": "tamil-translit",
+  "name": "Tamil (transliterated, unreviewed)",
+  "language": "ta-Latn",
+  "version": 1,
+  "reviewed": false,
+  "reviewReason": "Needs review by a native speaker before default-on use",
+  "riskWords": [
+    {
+      "id": "ta-seekiram",
+      "label": "seekiram",
+      "phrases": ["seekiram", "seekirama", "சீக்கிரம்"],
+      "patterns": ["seekiram", "seekirama", "சீக்கிரம்"],
+      "severity": 5,
+      "reason": "No date is given",
+      "readings": ["A quick first version", "A phased release", "A full build on a tight plan"],
+      "question": "Eppo venum, and is there a fixed event?",
+      "answerType": "date"
+    }
+  ],
+  "deliverableNouns": [
+    {
+      "id": "ta-website",
+      "label": "website",
+      "phrases": ["website", "site"],
+      "patterns": ["website", "site"],
+      "impliedTbc": ["Pages: TBC", "Content: TBC"]
+    }
+  ],
+  "creepPhrases": [],
+  "deflectionPatterns": ["paathukalam"]
+}

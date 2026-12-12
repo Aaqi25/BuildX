@@ -846,3 +846,197 @@ summary:focus-visible,
 .file-import-label:focus-within {
   box-shadow: var(--focus-ring);
 }
+
+/* Speaker-aware conversation (Phase B) */
+.message-thread {
+  margin-top: 12px;
+}
+
+.message-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.message-bubble {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  max-width: 92%;
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubble-client {
+  align-self: flex-start;
+  border-left: 4px solid var(--accent, #4f46e5);
+}
+
+.bubble-me {
+  align-self: flex-end;
+  background: var(--surface-muted, #f1f5f9);
+}
+
+.bubble-ignored {
+  opacity: 0.6;
+}
+
+.bubble-unknown {
+  border-style: dashed;
+}
+
+.message-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+}
+
+.message-speaker {
+  font-weight: 600;
+}
+
+.message-role-pill {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.message-timestamp {
+  color: var(--text-muted, #64748b);
+}
+
+.message-note {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted, #64748b);
+}
+
+.speaker-map {
+  margin-top: 12px;
+}
+
+.speaker-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.speaker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.speaker-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.speaker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Choice questions (Phase C) */
+.choice-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.choice-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.choice-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.choice-other {
+  color: var(--text-muted, #64748b);
+}
+
+.choice-chosen {
+  margin: 6px 0 0;
+  font-weight: 600;
+}
+
+/* Quote Trail (Phase D) */
+.trail-disclosure {
+  margin-top: 8px;
+}
+
+.trail-list {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.trail-time {
+  display: block;
+  color: var(--text-muted, #64748b);
+  font-size: 0.75rem;
+}
+
+.meta-pill-warn {
+  border-color: var(--warning, #b45309);
+  color: var(--warning, #b45309);
+}
+
+/* Framing signals and reply drafts (Phase E) */
+.signal-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.signal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* Follow-up templates (Phase G) */
+.template-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}

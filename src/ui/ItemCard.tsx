@@ -24,6 +24,25 @@ function getKindBadge(kind: Item['kind']): { label: string; icon: string; classN
   }
 }
 
+function describeTrailEvent(event: NonNullable<Item['trail']>[number]): string {
+  switch (event.type) {
+    case 'quoted':
+      return `Quoted: "${event.quote}"`;
+    case 'asked':
+      return `Asked question #${event.askedNumber}`;
+    case 'answered':
+      return `Answered: "${event.quote}" (${event.status})`;
+    case 'overridden':
+      return `Status changed ${event.from} → ${event.to}`;
+    case 'snapshotted':
+      return `Snapshot v${event.version} saved`;
+    case 'confirmed':
+      return `Client confirmed: "${event.quote}"`;
+    case 'later':
+      return `Later request (${event.relation}): "${event.quote}"`;
+  }
+}
+
 export function ItemCard({
   item,
   isActive = false,
@@ -54,6 +73,11 @@ export function ItemCard({
             </span>
           ) : null}
           {item.manual ? <span className="meta-pill">added by you</span> : null}
+          {item.stale ? (
+            <span className="meta-pill meta-pill-warn" title="Not found after re-analysis">
+              no longer detected
+            </span>
+          ) : null}
         </div>
         <div className="item-card-actions">
           {hasSourceSpan && onShowInMessage ? (
@@ -112,6 +136,30 @@ export function ItemCard({
         </details>
       ) : null}
 
+      {item.options && item.options.length > 0 ? (
+        <div className="item-field choice-options">
+          <span className="field-label-sm">Choice options (reply with the letter)</span>
+          <ul className="choice-list">
+            {item.options.map((option) => (
+              <li key={`${item.id}-${option.key}`} className="choice-row">
+                <span className="choice-key" aria-hidden="true">
+                  {option.key}
+                </span>
+                <span>
+                  {option.text}
+                  {option.other ? <em className="choice-other"> (write your own)</em> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {item.chosen ? (
+            <p className="choice-chosen" role="status">
+              Chosen: {item.chosen.key} &ldquo;{item.chosen.quote}&rdquo;
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {item.kind !== 'confirmed' ? (
         <div className="item-field">
           <label htmlFor={`question-${item.id}`} className="field-label-sm">
@@ -136,6 +184,20 @@ export function ItemCard({
             &ldquo;{item.answer.text}&rdquo;
           </blockquote>
         </div>
+      ) : null}
+
+      {item.trail && item.trail.length > 0 ? (
+        <details className="trail-disclosure">
+          <summary className="readings-summary">Quote trail ({item.trail.length})</summary>
+          <ol className="trail-list">
+            {item.trail.map((event, index) => (
+              <li key={`${item.id}-trail-${index}`} className="trail-row">
+                <span className="trail-time">{event.at || 'time not recorded'}</span>
+                <span>{describeTrailEvent(event)}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
       ) : null}
 
       <div className="item-status-row">

@@ -1,0 +1,170 @@
+{
+  "id": "copywriting",
+  "name": "Copywriting",
+  "language": "en",
+  "version": 1,
+  "reviewed": false,
+  "reviewReason": "Needs review by a native speaker before default-on use",
+  "riskWords": [
+    {
+      "id": "cw-engaging",
+      "label": "engaging",
+      "phrases": ["engaging"],
+      "patterns": ["engaging"],
+      "severity": 3,
+      "reason": "The tone and audience are undefined",
+      "readings": ["A friendly brand voice", "A direct sales voice", "A calm editorial voice"],
+      "question": "Who is reading this, and what should they feel?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-catchy",
+      "label": "catchy",
+      "phrases": ["catchy"],
+      "patterns": ["catchy"],
+      "severity": 3,
+      "reason": "Catchy is subjective",
+      "readings": ["A short memorable line", "A bold opening", "A playful phrase"],
+      "question": "What should the reader remember?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-compelling",
+      "label": "compelling",
+      "phrases": ["compelling"],
+      "patterns": ["compelling"],
+      "severity": 3,
+      "reason": "The argument is undefined",
+      "readings": ["A clear benefit-led message", "A story-led message", "A proof-led message"],
+      "question": "Which point must convince the reader?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-punchy",
+      "label": "punchy",
+      "phrases": ["punchy"],
+      "patterns": ["punchy"],
+      "severity": 3,
+      "reason": "The length and rhythm are undefined",
+      "readings": [
+        "Short direct sentences",
+        "A compact headline style",
+        "A lively conversational style"
+      ],
+      "question": "Where will this text appear?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-seo",
+      "label": "SEO-optimised",
+      "phrases": ["SEO-optimised", "SEO-optimized", "SEO optimised", "SEO optimized"],
+      "patterns": ["SEO-optimised", "SEO-optimized", "SEO optimised", "SEO optimized"],
+      "severity": 3,
+      "reason": "The keywords and pages are not named",
+      "readings": ["Basic on-page settings", "A keyword plan", "An ongoing content plan"],
+      "question": "Which topics and pages matter most?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-voice",
+      "label": "brand voice",
+      "phrases": ["brand voice"],
+      "patterns": ["brand voice"],
+      "severity": 3,
+      "reason": "The voice is not described",
+      "readings": ["A friendly everyday voice", "A formal expert voice", "A bold playful voice"],
+      "question": "Which brand voice should the reader hear?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-proofread",
+      "label": "proofread",
+      "phrases": ["proofread", "proofread only"],
+      "patterns": ["proofread", "proofread only"],
+      "severity": 4,
+      "reason": "The depth of editing is undefined",
+      "readings": ["A light spelling check", "A line edit", "A full rewrite"],
+      "question": "Should the meaning stay as it is, or can it change?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-rewrite",
+      "label": "rewrite",
+      "phrases": ["rewrite"],
+      "patterns": ["rewrite"],
+      "severity": 4,
+      "reason": "What may change is undefined",
+      "readings": ["A light structural edit", "A full rewrite", "A new angle on the same topic"],
+      "question": "Which parts must stay exactly as written?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-unique-content",
+      "label": "unique content",
+      "phrases": ["unique content"],
+      "patterns": ["unique content"],
+      "severity": 3,
+      "reason": "Uniqueness is not defined",
+      "readings": ["Original wording", "Original research", "A new angle on existing material"],
+      "question": "What should make this different from what already exists?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "cw-articles",
+      "label": "a few articles",
+      "phrases": ["a few articles", "some articles"],
+      "patterns": ["a few articles", "some articles"],
+      "severity": 4,
+      "reason": "The number and length are unclear",
+      "readings": ["One focused article", "A short series", "A set of short posts"],
+      "question": "Which topics should the set cover?",
+      "answerType": "criteria"
+    }
+  ],
+  "deliverableNouns": [
+    {
+      "id": "cw-article",
+      "label": "article",
+      "phrases": ["article"],
+      "patterns": ["article"],
+      "impliedTbc": ["Length: TBC", "Topic: TBC"]
+    },
+    {
+      "id": "cw-post",
+      "label": "blog post",
+      "phrases": ["blog post"],
+      "patterns": ["blog post"],
+      "impliedTbc": ["Length: TBC", "Topic: TBC"]
+    },
+    {
+      "id": "cw-newsletter",
+      "label": "newsletter",
+      "phrases": ["newsletter"],
+      "patterns": ["newsletter"],
+      "impliedTbc": ["Length: TBC", "Audience: TBC"]
+    },
+    {
+      "id": "cw-description",
+      "label": "product description",
+      "phrases": ["product description"],
+      "patterns": ["product description"],
+      "impliedTbc": ["Products: TBC", "Tone: TBC"]
+    },
+    {
+      "id": "cw-script",
+      "label": "script",
+      "phrases": ["script"],
+      "patterns": ["script"],
+      "impliedTbc": ["Length: TBC", "Format: TBC"]
+    },
+    {
+      "id": "cw-case-study",
+      "label": "case study",
+      "phrases": ["case study"],
+      "patterns": ["case study"],
+      "impliedTbc": ["Length: TBC", "Source material: TBC"]
+    }
+  ],
+  "creepPhrases": [],
+  "deflectionPatterns": []
+}

@@ -1,0 +1,148 @@
+{
+  "id": "video",
+  "name": "Video",
+  "language": "en",
+  "version": 1,
+  "reviewed": false,
+  "reviewReason": "Needs review by a native speaker before default-on use",
+  "riskWords": [
+    {
+      "id": "vid-cinematic",
+      "label": "cinematic",
+      "phrases": ["cinematic"],
+      "patterns": ["cinematic"],
+      "severity": 3,
+      "reason": "The visual treatment is undefined",
+      "readings": ["A documentary look", "A polished advert look", "A stylised fictional look"],
+      "question": "Which films or videos should guide the look?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "vid-engaging",
+      "label": "engaging",
+      "phrases": ["engaging"],
+      "patterns": ["engaging"],
+      "severity": 3,
+      "reason": "What holds attention is undefined",
+      "readings": ["A fast social cut", "A story-led piece", "A clear product demonstration"],
+      "question": "What should keep the viewer watching?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "vid-short",
+      "label": "short video",
+      "phrases": ["short video"],
+      "patterns": ["short video"],
+      "severity": 4,
+      "reason": "The length and cut are not defined",
+      "readings": ["A quick social clip", "A compact advert", "A short explainer"],
+      "question": "Where will this be shown, and what must it cover?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "vid-viral",
+      "label": "viral",
+      "phrases": ["viral"],
+      "patterns": ["viral"],
+      "severity": 4,
+      "reason": "A viral result is not a deliverable",
+      "readings": ["A shareable social clip", "A trend-led edit", "A memorable concept"],
+      "question": "What would make your audience share it?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "vid-polished",
+      "label": "polished",
+      "phrases": ["polished"],
+      "patterns": ["polished"],
+      "severity": 3,
+      "reason": "The finish level is undefined",
+      "readings": [
+        "A simple clean cut",
+        "A graded edit with sound design",
+        "A fully produced piece"
+      ],
+      "question": "Which finish details matter most?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "vid-quality",
+      "label": "high quality",
+      "phrases": ["high quality", "high-quality"],
+      "patterns": ["high quality", "high-quality"],
+      "severity": 3,
+      "reason": "Quality is not measurable here",
+      "readings": ["A clear phone-shot edit", "A camera-shot edit", "A studio-shot production"],
+      "question": "What should viewers notice about the quality?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "vid-grade",
+      "label": "colour grade",
+      "phrases": ["colour grade", "color grade"],
+      "patterns": ["colour grade", "color grade"],
+      "severity": 3,
+      "reason": "The intended look is undefined",
+      "readings": ["A natural look", "A warm brand look", "A stylised look"],
+      "question": "Which mood should the colour create?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "vid-subtitles",
+      "label": "subtitles",
+      "phrases": ["subtitles"],
+      "patterns": ["subtitles"],
+      "severity": 2,
+      "reason": "The language and style are not named",
+      "readings": ["A plain caption track", "A styled caption track", "A translated caption track"],
+      "question": "Which language should the subtitles use?",
+      "answerType": "criteria"
+    }
+  ],
+  "deliverableNouns": [
+    {
+      "id": "vid-video",
+      "label": "video",
+      "phrases": ["video"],
+      "patterns": ["video"],
+      "impliedTbc": ["Length: TBC", "Format: TBC"]
+    },
+    {
+      "id": "vid-reel",
+      "label": "reel",
+      "phrases": ["reel"],
+      "patterns": ["reel"],
+      "impliedTbc": ["Length: TBC", "Format: TBC"]
+    },
+    {
+      "id": "vid-explainer",
+      "label": "explainer",
+      "phrases": ["explainer"],
+      "patterns": ["explainer"],
+      "impliedTbc": ["Length: TBC", "Voice: TBC"]
+    },
+    {
+      "id": "vid-ad",
+      "label": "ad",
+      "phrases": ["ad", "advert"],
+      "patterns": ["ad", "advert"],
+      "impliedTbc": ["Placement: TBC", "Length: TBC"]
+    },
+    {
+      "id": "vid-thumbnail",
+      "label": "thumbnail",
+      "phrases": ["thumbnail"],
+      "patterns": ["thumbnail"],
+      "impliedTbc": ["Style: TBC", "Text: TBC"]
+    },
+    {
+      "id": "vid-intro",
+      "label": "intro",
+      "phrases": ["intro"],
+      "patterns": ["intro"],
+      "impliedTbc": ["Style: TBC", "Length: TBC"]
+    }
+  ],
+  "creepPhrases": [],
+  "deflectionPatterns": []
+}

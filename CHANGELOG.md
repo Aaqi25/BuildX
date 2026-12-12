@@ -20,3 +20,43 @@
 - Built optional Web Speech API controller (`src/voice/speech.ts`) with browser feature detection.
 - Added theme cycling (`system` / `light` / `dark`), WCAG-focused labels, `.file-import-label:focus-within` keyboard focus ring, `aria-live` announcements, `ReplyCheck`/`ScopeGuard` project/request keying, and full test coverage (`tests/ui.test.tsx`, `tests/ui-full-flow.test.tsx`, `tests/ui-phase1.test.tsx`–`tests/ui-phase4.test.tsx`, `tests/property.test.ts`, `tests/regression.test.ts`).
 - Finalized `README.md`, `DECISIONS.md`, `changes.md`, and the 3-minute offline demo script in `demo/demo-script.md`.
+
+### V2 Phase A — Foundations, packs, determinism, schema v2
+- Split the lexicon into shipped packs (`src/engine/packs/*.json`) with deterministic merge priority (`custom > non-core pack > core-web`) and `loadLexicon()`.
+- Added Unicode-safe literal phrase matching using `\p{L}\p{M}\p{N}_` boundaries.
+- Removed ambient time from the engine: `now` is injected, and `Clock` is passed through the UI/storage.
+- Bumped storage to `schemaVersion: 2` with v1 migration and v1 project-JSON import; v2 project JSON round-trips.
+- Added a CSP meta tag and tests proving zero network calls with AI off.
+
+### V2 Phase B — Speaker-aware paste (I9)
+- Added `parse.ts` for plain text, WhatsApp exports, and email threads with quoted-reply detection.
+- Added `MessageThread` bubbles and `SpeakerMap` role controls. Only client-authored regions can be quoted.
+- Added WhatsApp/email demo samples and parse/speaker UI tests.
+
+### V2 Phase C — Choice questions
+- Added lettered `options` (up to five, including an “other” option) to unclear/missing items.
+- Answer Check now accepts `B`, `Option B`, and `B) …` replies and records `chosen` metadata.
+- Added choice chips to item cards and choice-focused tests.
+
+### V2 Phase D — Quote Trail
+- Added `TrailEvent` history (`quoted`, `asked`, `answered`, `overridden`, `snapshotted`, `confirmed`, `later`) to items.
+- Added an expandable “Quote trail” in `ItemCard`.
+- `verifyBrief` re-verifies trail quotes/spans and drops invalid events (I10).
+
+### V2 Phase E — Framing signals and neutral reply drafts
+- Extended Scope Guard with minimizer/addition/urgency/reopen `signals` and a `combined` view.
+- Added “Wording signals (not conclusions)” and a neutral, question-first reply draft (I11).
+
+### V2 Phase F — Snapshot confirmation
+- Added `classifySnapshotConfirmation` and `confirmSnapshot` with verified quotes and reply ids.
+- Added a paste-and-check confirmation UI plus neutral follow-up copy for changes/conditions.
+- Snapshot confirmations are re-verified on import/load.
+
+### V2 Phase G — Nudge and pushback templates
+- Added `buildNudgeMessage`, `buildPushbackReply`, and a “Follow-up templates” panel.
+- Templates ask for exact changes and never claim cost, time, authority, or entitlement (I11, I13).
+
+### V2 Phase H — Lexicon packs and custom words
+- Added pack/custom-word settings UI, `unreviewed` badges, literal phrase validation, and re-analysis on apply (I12).
+- Custom words are stored as literal data only.
+

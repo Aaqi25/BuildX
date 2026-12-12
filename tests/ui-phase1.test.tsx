@@ -43,7 +43,7 @@ describe('QuoteTrail Phase 1 UI', () => {
 
     // Quotes are read-only blockquotes, never editable inputs
     const websiteCard = screen.getByRole('article', { name: 'CONFIRMED: website' });
-    expect(within(websiteCard).getByText(/“website”|"website"/)).toBeInTheDocument();
+    expect(within(websiteCard).getAllByText(/"website"|"website"/).length).toBeGreaterThan(0);
 
     // Edit an unclear item's question
     const modernCard = screen.getByRole('article', { name: 'UNCLEAR: modern' });

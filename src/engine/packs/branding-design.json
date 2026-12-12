@@ -1,0 +1,171 @@
+{
+  "id": "branding-design",
+  "name": "Branding and design",
+  "language": "en",
+  "version": 1,
+  "reviewed": false,
+  "reviewReason": "Needs review by a native speaker before default-on use",
+  "riskWords": [
+    {
+      "id": "bd-unique",
+      "label": "unique",
+      "phrases": ["unique"],
+      "patterns": ["unique"],
+      "severity": 3,
+      "reason": "What makes it unique is undefined",
+      "readings": [
+        "A distinctive visual style",
+        "A custom illustration approach",
+        "A bold colour direction"
+      ],
+      "question": "What should make this stand out from competitors?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "bd-creative",
+      "label": "creative",
+      "phrases": ["creative"],
+      "patterns": ["creative"],
+      "severity": 3,
+      "reason": "Creative freedom has no boundary",
+      "readings": [
+        "A playful visual style",
+        "An editorial layout",
+        "A bold experimental direction"
+      ],
+      "question": "Which direction feels right, and which ideas should be avoided?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "bd-catchy",
+      "label": "catchy",
+      "phrases": ["catchy"],
+      "patterns": ["catchy"],
+      "severity": 3,
+      "reason": "Catchy is subjective",
+      "readings": ["A short memorable phrase", "A bold visual hook", "A playful tone"],
+      "question": "What should people remember after seeing it?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "bd-premium",
+      "label": "premium / luxury",
+      "phrases": ["premium", "luxury"],
+      "patterns": ["premium", "luxury"],
+      "severity": 3,
+      "reason": "The level of finish is undefined",
+      "readings": [
+        "A restrained minimal look",
+        "Rich textures and detail",
+        "A high-contrast editorial look"
+      ],
+      "question": "Which details should signal quality to your audience?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "bd-identity",
+      "label": "brand identity",
+      "phrases": ["brand identity"],
+      "patterns": ["brand identity"],
+      "severity": 4,
+      "reason": "The parts of the identity are not listed",
+      "readings": ["A logo and colour set", "A full visual system", "A system with templates"],
+      "question": "Which parts of the identity do you need first?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "bd-concepts",
+      "label": "a few concepts / some options",
+      "phrases": ["a few concepts", "some options"],
+      "patterns": ["a few concepts", "some options"],
+      "severity": 4,
+      "reason": "The number of directions is unclear",
+      "readings": ["One focused direction", "Two distinct directions", "Several early sketches"],
+      "question": "How many directions should be presented for a first review?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "bd-revisions",
+      "label": "unlimited revisions",
+      "phrases": ["unlimited revisions"],
+      "patterns": ["unlimited revisions"],
+      "severity": 5,
+      "reason": "The review loop has no stopping point",
+      "readings": ["A fixed review round", "A small set of review rounds", "An open review loop"],
+      "question": "How should we close the review and agree the final version?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "bd-source-files",
+      "label": "source files",
+      "phrases": ["source files"],
+      "patterns": ["source files"],
+      "severity": 3,
+      "reason": "The file formats are not named",
+      "readings": ["Editable design files", "Print-ready exports", "A handover package"],
+      "question": "Which file formats do you need at handover?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "bd-print-ready",
+      "label": "print-ready",
+      "phrases": ["print-ready", "print ready"],
+      "patterns": ["print-ready", "print ready"],
+      "severity": 3,
+      "reason": "The print requirements are undefined",
+      "readings": [
+        "A home printer export",
+        "A professional print export",
+        "A package for a print shop"
+      ],
+      "question": "Which print process and material will be used?",
+      "answerType": "criteria"
+    }
+  ],
+  "deliverableNouns": [
+    {
+      "id": "bd-logo",
+      "label": "logo",
+      "phrases": ["logo"],
+      "patterns": ["logo"],
+      "impliedTbc": ["Formats: TBC", "Revisions: TBC"]
+    },
+    {
+      "id": "bd-brand-kit",
+      "label": "brand kit",
+      "phrases": ["brand kit", "brand guidelines"],
+      "patterns": ["brand kit", "brand guidelines"],
+      "impliedTbc": ["Colour set: TBC", "Type set: TBC", "Usage rules: TBC"]
+    },
+    {
+      "id": "bd-brochure",
+      "label": "brochure",
+      "phrases": ["brochure"],
+      "patterns": ["brochure"],
+      "impliedTbc": ["Page count: TBC", "Print format: TBC"]
+    },
+    {
+      "id": "bd-poster",
+      "label": "poster",
+      "phrases": ["poster"],
+      "patterns": ["poster"],
+      "impliedTbc": ["Size: TBC", "Print format: TBC"]
+    },
+    {
+      "id": "bd-packaging",
+      "label": "packaging",
+      "phrases": ["packaging"],
+      "patterns": ["packaging"],
+      "impliedTbc": ["Structure: TBC", "Print format: TBC"]
+    },
+    {
+      "id": "bd-card",
+      "label": "business card",
+      "phrases": ["business card"],
+      "patterns": ["business card"],
+      "impliedTbc": ["Size: TBC", "Print format: TBC"]
+    }
+  ],
+  "creepPhrases": [],
+  "deflectionPatterns": []
+}

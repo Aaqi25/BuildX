@@ -78,3 +78,25 @@ This script walks through QuoteTrail end-to-end in roughly 3 minutes with **zero
   - Heading **`Not covered by any confirmed line`** (labelled **`suggestions`**) highlights **`blog`** with its verified quote from the later message.
   - **`5 pages`** is flagged as **`differs from confirmed line`** against the earlier 3-page confirmation.
   - Zero `"out of scope"`, cost, or hour estimates appear—giving the freelancer calm, factual evidence to discuss the change.
+
+---
+
+## V2 Add-On Walkthrough (optional, ~90 seconds)
+
+### Speaker-aware paste (I9)
+- **Action:** Load sample **9. WhatsApp chat (two speakers)** and click **Generate brief**.
+- **Point out:** The request pane becomes chat bubbles. Only `Priya` (client) lines are quoted; the `Aaqil` question is visible but never quoted. Change `Priya` to **Me (I wrote it)** and click **Apply speaker roles** to prove the brief re-checks and drops those quotes.
+
+### Choice questions and Quote Trail
+- **Action:** On an unclear card, show the lettered **Choice options** ending with “write your own”. Optionally check a reply of `B`.
+- **Point out:** Expand **Quote trail** to show `quoted`, `asked`, `answered`, and `snapshotted` events with timestamps. Trail quotes are re-verified on load/import (I10).
+
+### Framing signals and neutral draft
+- **Action:** In **Later request**, paste `Can we also just add a blog?` and click **Check later request**.
+- **Point out:** `blog` is under **Not covered by any confirmed line**, and `just` appears under **Wording signals (not conclusions)**. Copy the **Draft reply (neutral wording)** — it asks rather than asserting.
+
+### Snapshot confirmation, templates, and packs
+- **Action:** Save a snapshot, paste `Yes, that matches.` under **Paste the client's confirmation**, and click **Check confirmation**.
+- **Point out:** It is classified `confirmed`, and the snapshot gains a verified confirmation quote. Paste `Yes, but change the deadline.` to see the neutral follow-up.
+- **Action:** Open **Follow-up templates** and copy the nudge; open **Word packs and custom words**, enable **Hinglish** or **Tamil transliteration**, and click **Apply word packs**.
+- **Point out:** Packs are literal phrase data (I12), and the nudge/pushback templates never claim cost, time, or authority (I11, I13).

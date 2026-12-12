@@ -25,7 +25,9 @@ describe('QuoteTrail Phase 3 UI (Reading Spread & Top-5)', () => {
     const modernCard = screen.getByRole('article', { name: 'UNCLEAR: modern' });
     const summary = within(modernCard).getByText('Possible readings (not facts)');
     expect(summary).toBeInTheDocument();
-    expect(within(modernCard).getByText('Clean, minimal template look')).toBeInTheDocument();
+    expect(within(modernCard).getAllByText('Clean, minimal template look').length).toBeGreaterThan(
+      0,
+    );
 
     const top5Textarea = screen.getByLabelText(/Single-paragraph message ready to edit/i);
     const initialVal = (top5Textarea as HTMLTextAreaElement).value;

@@ -1,4 +1,12 @@
-import { buildSnapshotMarkdown, buildSnapshotText, createSnapshot } from '../engine/snapshot';
+import { useState } from 'react';
+import {
+  buildSnapshotFollowUp,
+  buildSnapshotMarkdown,
+  buildSnapshotText,
+  classifySnapshotConfirmation,
+  confirmSnapshot,
+  createSnapshot,
+} from '../engine/snapshot';
 import type { Brief } from '../engine/types';
 import { buildExportFilename, triggerFileDownload } from '../storage/export';
 import { CopyButton } from './CopyButton';
@@ -6,6 +14,7 @@ import { CopyButton } from './CopyButton';
 export interface SnapshotProps {
   brief: Brief | null;
   onSaveSnapshot: (updatedBrief: Brief, version: number) => void;
+  onConfirmSnapshot: (updatedBrief: Brief) => void;
   onCopyText: (text: string, label: string) => void;
   onNotify: (message: string) => void;
 }
@@ -15,7 +24,16 @@ export interface SnapshotProps {
  * Live snapshot ending with "Reply YES if this matches.", versioned snapshots (v1, v2, ...),
  * copy text/Markdown, and export .txt/.md.
  */
-export function Snapshot({ brief, onSaveSnapshot, onCopyText, onNotify }: SnapshotProps) {
+export function Snapshot({
+  brief,
+  onSaveSnapshot,
+  onConfirmSnapshot,
+  onCopyText,
+  onNotify,
+}: SnapshotProps) {
+  const [confirmationText, setConfirmationText] = useState('');
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
+
   if (!brief) {
     return (
       <section className="panel" aria-labelledby="snapshot-heading">
@@ -33,6 +51,13 @@ export function Snapshot({ brief, onSaveSnapshot, onCopyText, onNotify }: Snapsh
   const snapshotMarkdown = buildSnapshotMarkdown(brief);
   const nextVersion =
     brief.snapshots.reduce((max, s) => (s.version > max ? s.version : max), 0) + 1;
+  const latestSnapshot = brief.snapshots[brief.snapshots.length - 1];
+  const confirmation = latestSnapshot?.confirmation;
+  const previewConfirmation =
+    confirmationText.trim().length > 0
+      ? classifySnapshotConfirmation(confirmationText)
+      : confirmation;
+  const followUp = previewConfirmation ? buildSnapshotFollowUp(previewConfirmation) : '';
 
   function handleSaveVersion() {
     if (!brief) return;
@@ -52,6 +77,20 @@ export function Snapshot({ brief, onSaveSnapshot, onCopyText, onNotify }: Snapsh
     const filename = buildExportFilename(`${brief.name ?? 'quotetrail'}-snapshot`, 'md');
     triggerFileDownload(filename, snapshotMarkdown, 'text/markdown;charset=utf-8');
     onNotify(`Exported ${filename}`);
+  }
+
+  function handleConfirm() {
+    if (!brief) return;
+    if (confirmationText.trim().length === 0) {
+      setConfirmationMessage("Please paste the client's confirmation first.");
+      return;
+    }
+    const { confirmation: nextConfirmation, brief: updatedBrief } = confirmSnapshot(
+      brief,
+      confirmationText,
+    );
+    setConfirmationMessage(`Recorded as: ${nextConfirmation.status}`);
+    onConfirmSnapshot(updatedBrief);
   }
 
   return (
@@ -107,6 +146,62 @@ export function Snapshot({ brief, onSaveSnapshot, onCopyText, onNotify }: Snapsh
       <p className="field-label-sm" style={{ marginTop: '6px', marginBottom: 0 }}>
         Closing confirmation line: <strong>Reply YES if this matches.</strong>
       </p>
+
+      <div className="brief-section" data-testid="snapshot-confirmation">
+        <label htmlFor="snapshot-confirm-textarea" className="field-label">
+          Paste the client&apos;s confirmation
+        </label>
+        <textarea
+          id="snapshot-confirm-textarea"
+          className="request-textarea"
+          rows={3}
+          value={confirmationText}
+          onChange={(event) => {
+            setConfirmationText(event.target.value);
+            if (event.target.value.trim().length > 0) {
+              setConfirmationMessage(null);
+            }
+          }}
+          placeholder="e.g. Yes, that matches."
+        />
+        <div className="button-row">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleConfirm}>
+            Check confirmation
+          </button>
+        </div>
+        {confirmationMessage ? (
+          <p className="validation-message" role="status">
+            {confirmationMessage}
+          </p>
+        ) : null}
+        {previewConfirmation ? (
+          <div className="confirmation-result">
+            <p className="field-label-sm" style={{ margin: 0 }}>
+              Classified as <strong>{previewConfirmation.status}</strong>
+            </p>
+            {previewConfirmation.quote ? (
+              <blockquote className="quote-block" title="Exact words from the client reply">
+                &ldquo;{previewConfirmation.quote}&rdquo;
+              </blockquote>
+            ) : null}
+            <label htmlFor="snapshot-follow-up" className="field-label-sm">
+              Follow-up draft
+            </label>
+            <textarea
+              id="snapshot-follow-up"
+              className="request-textarea"
+              rows={3}
+              readOnly
+              value={followUp}
+            />
+            <CopyButton
+              label="Copy follow-up"
+              className="btn btn-ghost btn-sm"
+              onCopy={() => onCopyText(followUp, 'snapshot follow-up')}
+            />
+          </div>
+        ) : null}
+      </div>
 
       {brief.snapshots.length > 0 ? (
         <div className="brief-section">

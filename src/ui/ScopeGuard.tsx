@@ -2,9 +2,12 @@ import { useState } from 'react';
 import {
   SCOPE_GUARD_HEADING,
   SCOPE_GUARD_LABEL,
+  SCOPE_REPLY_DRAFT_HEADING,
+  buildScopeReplyDraft,
   checkScope,
   formatScopeGuardText,
 } from '../engine/scopeGuard';
+import { loadLexicon } from '../engine/lexicon';
 import type { Brief, ScopeGuardResult } from '../engine/types';
 import { CopyButton } from './CopyButton';
 
@@ -43,7 +46,8 @@ export function ScopeGuard({ brief, onCopyText }: ScopeGuardProps) {
       return;
     }
     setValidationMessage(null);
-    setResult(checkScope(brief, laterText));
+    const lexicon = loadLexicon(brief.enabledPackIds ?? ['core-web'], brief.customWords ?? []);
+    setResult(checkScope(brief, laterText, lexicon));
   }
 
   function handleClear() {
@@ -51,6 +55,8 @@ export function ScopeGuard({ brief, onCopyText }: ScopeGuardProps) {
     setValidationMessage(null);
     setResult(null);
   }
+
+  const replyDraft = result ? buildScopeReplyDraft(result) : '';
 
   return (
     <section className="panel" aria-labelledby="scope-heading">
@@ -172,6 +178,50 @@ export function ScopeGuard({ brief, onCopyText }: ScopeGuardProps) {
               </div>
             </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {result && result.signals.length > 0 ? (
+        <div className="brief-section" data-testid="scope-signals">
+          <h4 className="field-label-sm" style={{ fontWeight: 650 }}>
+            Wording signals (not conclusions) ({result.signals.length})
+          </h4>
+          <ul className="signal-list">
+            {result.signals.map((signal) => (
+              <li key={signal.id} className="signal-row">
+                <span className="chip chip-unclear">{signal.kind}</span>
+                <strong>&ldquo;{signal.phrase}&rdquo;</strong>
+                <span className="empty-hint" style={{ margin: 0 }}>
+                  {signal.note}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {result ? (
+        <div className="brief-section" data-testid="scope-reply-draft">
+          <div className="panel-header">
+            <h4 className="field-label-sm" style={{ fontWeight: 650 }}>
+              {SCOPE_REPLY_DRAFT_HEADING}
+            </h4>
+            <CopyButton
+              label="Copy draft reply"
+              className="btn btn-secondary btn-sm"
+              onCopy={() => onCopyText(replyDraft, 'draft reply')}
+            />
+          </div>
+          <label htmlFor="scope-reply-draft" className="sr-only">
+            Neutral reply draft
+          </label>
+          <textarea
+            id="scope-reply-draft"
+            className="request-textarea"
+            rows={6}
+            readOnly
+            value={replyDraft}
+          />
         </div>
       ) : null}
     </section>

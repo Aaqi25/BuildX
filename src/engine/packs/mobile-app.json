@@ -1,0 +1,137 @@
+{
+  "id": "mobile-app",
+  "name": "Mobile app",
+  "language": "en",
+  "version": 1,
+  "reviewed": false,
+  "reviewReason": "Needs review by a native speaker before default-on use",
+  "riskWords": [
+    {
+      "id": "ma-like",
+      "label": "like a large app",
+      "phrases": ["like Instagram", "like Swiggy", "like WhatsApp"],
+      "patterns": ["like Instagram", "like Swiggy", "like WhatsApp"],
+      "severity": 5,
+      "reason": "The named product has many features",
+      "readings": ["A look and feel only", "One core flow", "A full product system"],
+      "question": "Which exact features of that product do you want?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "ma-platforms",
+      "label": "both iOS and Android",
+      "phrases": ["both iOS and Android", "iOS and Android"],
+      "patterns": ["both iOS and Android", "iOS and Android"],
+      "severity": 4,
+      "reason": "Shared behaviour is not defined",
+      "readings": ["Two native apps", "One shared app build", "One platform first"],
+      "question": "Which platform should be built first?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "ma-offline",
+      "label": "offline",
+      "phrases": ["offline"],
+      "patterns": ["offline"],
+      "severity": 3,
+      "reason": "What must work without a connection is undefined",
+      "readings": ["Cached reading", "Queued edits", "A full offline mode"],
+      "question": "Which actions must work without a connection?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "ma-push",
+      "label": "push notifications",
+      "phrases": ["push notifications"],
+      "patterns": ["push notifications"],
+      "severity": 3,
+      "reason": "The messages and triggers are undefined",
+      "readings": ["A small set of alerts", "A scheduled reminder", "A full notification system"],
+      "question": "Which events should send a notification?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "ma-login",
+      "label": "login",
+      "phrases": ["login", "log in"],
+      "patterns": ["login", "log in"],
+      "severity": 3,
+      "reason": "The identity method is undefined",
+      "readings": ["Email and password", "A phone code", "A social sign-in"],
+      "question": "How should people sign in?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "ma-payment",
+      "label": "payment",
+      "phrases": ["payment", "payments"],
+      "patterns": ["payment", "payments"],
+      "severity": 4,
+      "reason": "The payment flow is undefined",
+      "readings": ["A one-off payment", "A subscription", "A full checkout"],
+      "question": "What is being paid for, and who receives it?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "ma-admin",
+      "label": "admin panel",
+      "phrases": ["admin panel"],
+      "patterns": ["admin panel"],
+      "severity": 4,
+      "reason": "The admin actions are undefined",
+      "readings": ["A read-only summary", "A content editor", "A full operations panel"],
+      "question": "What should an admin be able to change?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "ma-realtime",
+      "label": "real-time",
+      "phrases": ["real-time", "real time"],
+      "patterns": ["real-time", "real time"],
+      "severity": 4,
+      "reason": "What must be live is undefined",
+      "readings": ["Live status updates", "Live chat", "A live shared view"],
+      "question": "Which data must update without a refresh?",
+      "answerType": "criteria"
+    }
+  ],
+  "deliverableNouns": [
+    {
+      "id": "ma-mobile",
+      "label": "mobile app",
+      "phrases": ["mobile app"],
+      "patterns": ["mobile app"],
+      "impliedTbc": ["Platforms: TBC", "Screens: TBC"]
+    },
+    {
+      "id": "ma-android",
+      "label": "android app",
+      "phrases": ["android app"],
+      "patterns": ["android app"],
+      "impliedTbc": ["Screens: TBC", "Devices: TBC"]
+    },
+    {
+      "id": "ma-ios",
+      "label": "ios app",
+      "phrases": ["ios app"],
+      "patterns": ["ios app"],
+      "impliedTbc": ["Screens: TBC", "Devices: TBC"]
+    },
+    {
+      "id": "ma-onboarding",
+      "label": "onboarding",
+      "phrases": ["onboarding"],
+      "patterns": ["onboarding"],
+      "impliedTbc": ["Steps: TBC", "Content: TBC"]
+    },
+    {
+      "id": "ma-admin",
+      "label": "admin panel",
+      "phrases": ["admin panel"],
+      "patterns": ["admin panel"],
+      "impliedTbc": ["Roles: TBC", "Actions: TBC"]
+    }
+  ],
+  "creepPhrases": [],
+  "deflectionPatterns": []
+}

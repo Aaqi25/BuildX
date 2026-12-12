@@ -1,4 +1,5 @@
 import type { Brief } from '../engine/types';
+import { systemClock, type Clock } from '../clock';
 import {
   CURRENT_SCHEMA_VERSION,
   createEmptyStoredState,
@@ -88,10 +89,12 @@ function createEmptyBrief(id: string, name: string, now: string): Brief {
 export interface CreateLocalStoreOptions {
   storage?: StorageLike | null;
   storageKey?: string;
+  clock?: Clock;
 }
 
 export function createLocalStore(options: CreateLocalStoreOptions = {}): LocalProjectStore {
   const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
+  const clock = options.clock ?? systemClock;
   const hasExplicitStorage = 'storage' in options;
   let memoryState: StoredState = createEmptyStoredState();
   let status: StorageStatus = {
@@ -204,7 +207,7 @@ export function createLocalStore(options: CreateLocalStoreOptions = {}): LocalPr
   }
 
   function createProject(name: string, brief?: Brief): ProjectActionResult {
-    const now = new Date().toISOString();
+    const now = clock.nowIso();
     const id = brief?.id && brief.id.trim().length > 0 ? brief.id : generateId('proj');
     const trimmedName = name.trim().length > 0 ? name.trim() : 'Untitled Project';
     const nextBrief: Brief = brief
@@ -246,7 +249,7 @@ export function createLocalStore(options: CreateLocalStoreOptions = {}): LocalPr
 
   function saveBrief(brief: Brief, projectId?: string): ProjectActionResult {
     const targetId = projectId ?? memoryState.activeProjectId ?? brief.id;
-    const now = new Date().toISOString();
+    const now = clock.nowIso();
     const existing = memoryState.projects.find((p) => p.id === targetId);
 
     if (!existing) {
@@ -296,7 +299,7 @@ export function createLocalStore(options: CreateLocalStoreOptions = {}): LocalPr
       };
     }
 
-    const now = new Date().toISOString();
+    const now = clock.nowIso();
     const updatedProject: ProjectRecord = {
       ...existing,
       name: trimmed,

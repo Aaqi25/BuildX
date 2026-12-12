@@ -1,4 +1,5 @@
 import { defaultLexicon } from './analyze.ts';
+import { stableHash } from './hash.ts';
 import { rankBlockers } from './rank.ts';
 import { normalizeCountUnit, parseCountValue } from './scan.ts';
 import type { AnswerEvaluation, AnswerType, Brief, Item, Lexicon, Status } from './types.ts';
@@ -17,15 +18,24 @@ interface TypedMatch {
   normalized: string;
   numericValue?: number;
   unit?: string;
+  negated?: boolean;
+  vague?: boolean;
 }
 
 const ASAP_REGEX = /\b(?:asap|as\s+soon\s+as\s+possible)\b/i;
 
 const DATE_VALUE_PATTERNS = [
+  /\b(?:tomorrow|today|tonight)\b/gi,
   /\b(?:(?:by|before|until|on)\s+)?(?:\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+\d{4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/gi,
   /\b(?:(?:by|before|until|on|next|this)\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi,
   /\b(?:in|within)\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:days?|weeks?|months?)\b/gi,
 ];
+
+const VAGUE_DATE_REGEX =
+  /\b(?:(?:next|this|last)\s+(?:week|month|year|weekend)|soon|later|sometime|someday)\b/gi;
+
+const SAME_AS_BEFORE_REGEX =
+  /\b(?:same as before|same as last time|like before|as before|same as last)\b/i;
 
 const COUNT_UNIT_REGEX =
   /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]+(pages?|sections?|screens?|users?|visitors?|products?|languages?|revisions?)\b/gi;
@@ -214,10 +224,14 @@ function extractTypedValue(
       }
     }
     if (best) {
+      const localStart = best.start - seg.start;
+      VAGUE_DATE_REGEX.lastIndex = 0;
       return {
         text: best.text,
         span: [best.start, best.end],
         normalized: normalizeDateValue(best.text),
+        vague: VAGUE_DATE_REGEX.test(best.text),
+        negated: hasNegatedDate(localStart, seg.text),
       };
     }
     return null;
@@ -437,6 +451,26 @@ function conflictsWithBaseline(
   return null;
 }
 
+function findChoiceMatch(
+  replyText: string,
+  item: Item,
+): { key: string; text: string; span: [number, number] } | null {
+  if (!item.options || item.options.length === 0) return null;
+  const trimmed = replyText.trim();
+  if (trimmed.length === 0) return null;
+  const match = /^(?:option\s*)?([A-E])(?:[).:-]\s*([\s\S]*))?$/i.exec(trimmed);
+  if (!match || !match[1]) return null;
+  const key = match[1].toUpperCase();
+  if (!item.options.some((option) => option.key === key)) return null;
+  const start = replyText.indexOf(trimmed);
+  return { key, text: trimmed, span: [start, start + trimmed.length] };
+}
+
+function hasNegatedDate(dateStartInSeg: number, segText: string): boolean {
+  const prefix = segText.slice(Math.max(0, dateStartInSeg - 24), dateStartInSeg);
+  return /\b(?:not|no|never|without|don't|do not|isn't|is not)\b[^.!?\n]*$/i.test(prefix);
+}
+
 function evaluateSegmentForItem(
   item: Item,
   replyText: string,
@@ -445,10 +479,24 @@ function evaluateSegmentForItem(
   lexicon: Lexicon,
   allowBareNumber: boolean,
 ): AnswerEvaluation {
+  const choice = findChoiceMatch(replyText, item);
+  if (choice) {
+    return {
+      itemId: item.id,
+      status: 'settled',
+      reason: `Chosen option ${choice.key}`,
+      matchedText: choice.text,
+      matchedSpan: choice.span,
+      chosenKey: choice.key,
+    };
+  }
+
   // 1. Check for typed value across candidate segments
   for (const seg of segments) {
     const typed = extractTypedValue(replyText, seg, item.answerType, allowBareNumber);
     if (typed) {
+      if (typed.vague) continue;
+      if (typed.negated) continue;
       const conflictReason = conflictsWithBaseline(item, typed, allItems);
       if (conflictReason) {
         return {
@@ -466,6 +514,24 @@ function evaluateSegmentForItem(
         matchedText: typed.text,
         matchedSpan: typed.span,
       };
+    }
+  }
+
+  // "Same as before" is not a concrete new value
+  if (item.answerType === 'date') {
+    for (const seg of segments) {
+      SAME_AS_BEFORE_REGEX.lastIndex = 0;
+      const same = SAME_AS_BEFORE_REGEX.exec(seg.text);
+      if (same) {
+        const start = seg.start + same.index;
+        return {
+          itemId: item.id,
+          status: 'partial',
+          reason: 'Refers to an earlier date without restating it',
+          matchedText: replyText.slice(start, start + same[0].length),
+          matchedSpan: [start, start + same[0].length],
+        };
+      }
     }
   }
 
@@ -548,10 +614,11 @@ export function evaluateReply(
   brief: Brief,
   replyText: string,
   lexicon: Lexicon = defaultLexicon,
-  at = new Date().toISOString(),
+  at: string = brief.updatedAt ?? '',
 ): { evaluations: AnswerEvaluation[]; brief: Brief } {
-  const newHistory = [...brief.replyHistory, { at, text: replyText }];
-  const replyIndex = newHistory.length - 1;
+  const replyIndex = brief.replyHistory.length;
+  const replyId = `reply-${stableHash(`${brief.id}:${replyIndex}:${replyText}`)}`;
+  const newHistory = [...brief.replyHistory, { id: replyId, at, text: replyText }];
 
   const rankedOpen = rankBlockers(brief.items);
   const openRankIndex = new Map(rankedOpen.map((item, idx) => [item.id, idx + 1]));
@@ -612,6 +679,18 @@ export function evaluateReply(
     const ev = evalById.get(item.id);
     if (!ev) return item;
 
+    const answerEvent =
+      ev.matchedText !== undefined && ev.matchedSpan !== undefined
+        ? {
+            type: 'answered' as const,
+            at,
+            replyId,
+            quote: ev.matchedText,
+            span: ev.matchedSpan,
+            status: ev.status,
+          }
+        : null;
+
     if (item.kind === 'confirmed') {
       if (
         ev.status === 'conflicts' &&
@@ -626,6 +705,7 @@ export function evaluateReply(
             span: ev.matchedSpan,
             replyIndex,
           },
+          ...(answerEvent ? { trail: [...(item.trail ?? []), answerEvent] } : {}),
         };
       }
       return item;
@@ -646,6 +726,17 @@ export function evaluateReply(
           span: ev.matchedSpan,
           replyIndex,
         },
+        ...(ev.chosenKey
+          ? {
+              chosen: {
+                key: ev.chosenKey,
+                replyId,
+                span: ev.matchedSpan,
+                quote: ev.matchedText,
+              },
+            }
+          : {}),
+        ...(answerEvent ? { trail: [...(item.trail ?? []), answerEvent] } : {}),
       };
     }
 

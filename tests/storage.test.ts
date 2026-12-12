@@ -91,7 +91,7 @@ function createMemoryMockStorage(): StorageLike & { data: Map<string, string> } 
 }
 
 describe('storage/migrate', () => {
-  it('returns an empty schemaVersion 1 state for empty or null input', () => {
+  it('returns an empty schemaVersion 2 state for empty or null input', () => {
     expect(migrateStoredState(null).state).toEqual({
       schemaVersion: CURRENT_SCHEMA_VERSION,
       activeProjectId: null,
@@ -99,7 +99,7 @@ describe('storage/migrate', () => {
     });
 
     const emptyObj = migrateStoredState({});
-    expect(emptyObj.state.schemaVersion).toBe(1);
+    expect(emptyObj.state.schemaVersion).toBe(2);
     expect(emptyObj.state.projects).toEqual([]);
     expect(emptyObj.migrated).toBe(true);
   });
@@ -108,7 +108,7 @@ describe('storage/migrate', () => {
     const sample = makeSampleBrief();
     const singleResult = migrateStoredState(sample);
     expect(singleResult.migrated).toBe(true);
-    expect(singleResult.state.schemaVersion).toBe(1);
+    expect(singleResult.state.schemaVersion).toBe(2);
     expect(singleResult.state.projects).toHaveLength(1);
     expect(singleResult.state.activeProjectId).toBe(sample.id);
 
@@ -120,7 +120,7 @@ describe('storage/migrate', () => {
   it('handles malformed JSON and future schemaVersion safely', () => {
     const malformed = parseAndMigrateStoredState('{bad json');
     expect(malformed.valid).toBe(false);
-    expect(malformed.state.schemaVersion).toBe(1);
+    expect(malformed.state.schemaVersion).toBe(2);
     expect(malformed.state.projects).toEqual([]);
 
     const future = migrateStoredState({ schemaVersion: 99, projects: [] });
@@ -244,5 +244,76 @@ describe('storage/export', () => {
       expect(tamperedImport.project.brief.items.some((i) => i.id === 'item-website')).toBe(false);
       expect(tamperedImport.warnings[0]).toContain('Removed 1 item(s) failing quote verification');
     }
+  });
+
+  it('imports legacy schemaVersion 1 exports and upgrades them to v2', () => {
+    const legacyBrief = makeSampleBrief();
+    const legacy = JSON.stringify({
+      schemaVersion: 1,
+      exportedAt: '2026-12-12T10:06:00Z',
+      project: {
+        id: legacyBrief.id,
+        name: legacyBrief.name,
+        brief: legacyBrief,
+        createdAt: legacyBrief.createdAt,
+        updatedAt: legacyBrief.updatedAt,
+      },
+    });
+
+    const imported = importProjectFromJson(legacy);
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      const brief = imported.project.brief;
+      expect(brief.format).toBe('plain');
+      expect(brief.messages?.length).toBe(1);
+      expect(brief.enabledPackIds).toEqual(['core-web']);
+      expect(brief.useChoiceQuestions).toBe(true);
+      expect(brief.replyHistory[0]?.id).toMatch(/^reply-/);
+    }
+  });
+
+  it('round-trips schemaVersion 2 projects including trail and roles', () => {
+    const brief = makeSampleBrief({
+      format: 'plain',
+      enabledPackIds: ['core-web'],
+      customWords: [],
+      useChoiceQuestions: true,
+      speakerRoles: { Client: 'client' },
+      items: [
+        {
+          id: 'item-website',
+          kind: 'confirmed',
+          label: 'website',
+          quote: 'website',
+          span: [15, 22],
+          status: 'settled',
+          priority: 0,
+          trail: [
+            {
+              type: 'quoted',
+              at: '2026-12-12T10:00:00Z',
+              source: 'request',
+              quote: 'website',
+              span: [15, 22],
+            },
+          ],
+        },
+      ],
+    });
+
+    const exported = exportProjectToJson(brief);
+    const payload = JSON.parse(exported) as { schemaVersion: number };
+    expect(payload.schemaVersion).toBe(2);
+
+    const first = importProjectFromJson(exported);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+
+    const second = importProjectFromJson(exportProjectToJson(first.project));
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+
+    expect(second.project.brief).toEqual(first.project.brief);
+    expect(second.project.brief.items[0]?.trail?.[0]?.type).toBe('quoted');
   });
 });

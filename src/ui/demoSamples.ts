@@ -51,6 +51,32 @@ export const DEMO_SAMPLES: DemoSample[] = [
     label: '8. Very short input',
     text: 'website',
   },
+  {
+    id: 'sample-9',
+    label: '9. WhatsApp chat (two speakers)',
+    text: [
+      '12/12/2026, 10:01 - Priya: Hey, we need a landing page for our launch.',
+      '12/12/2026, 10:02 - Priya: Also add a blog and a contact form please.',
+      '12/12/2026, 10:03 - Aaqil: By when do you need it?',
+      '12/12/2026, 10:04 - Priya: ASAP, and make it look modern.',
+    ].join('\n'),
+  },
+  {
+    id: 'sample-10',
+    label: '10. Email thread with quoted reply',
+    text: [
+      'From: Priya Sharma <priya@example.com>',
+      'Sent: 12 December 2026 10:01',
+      'To: Aaqil <aqil@example.com>',
+      'Subject: Bakery website',
+      '',
+      'Hi, we want a 3-page site for our bakery, launch by 15 January.',
+      "I'll send the photos and text.",
+      '',
+      'On Fri, 11 Dec 2026 at 18:00, Aaqil wrote:',
+      '> Can you confirm the deadline?',
+    ].join('\n'),
+  },
 ];
 
 export const DEMO_REPLY_SAMPLES: DemoSample[] = [

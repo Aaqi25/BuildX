@@ -1,4 +1,5 @@
-import type { Brief, Item } from './types.ts';
+import { clientRegions, isSpanInsideRegions } from './parse.ts';
+import type { Brief, Item, TrailEvent } from './types.ts';
 
 function isValidSpanTuple(span: unknown, maxLength: number): span is [number, number] {
   if (!Array.isArray(span) || span.length !== 2) {
@@ -57,18 +58,75 @@ function verifyAnswerQuote(brief: Brief, item: Item): boolean {
   return verifyQuote(latestReply.text, text, span);
 }
 
+function replyForTrail(brief: Brief, replyId: string | undefined) {
+  if (replyId) {
+    const matched = brief.replyHistory.find((reply) => reply.id === replyId);
+    if (matched) return matched;
+  }
+  return brief.replyHistory[brief.replyHistory.length - 1];
+}
+
 /**
- * Enforces Invariant I1 (Quote integrity) across all items in a Brief.
- * Drops items failing quote verification (along with their sourced deliverables),
- * and strips any answer whose quote fails verification against replyHistory.
+ * I10: every quote stored on the trail is re-checked against its source text.
+ * Events with an unverifiable quote are removed; non-quote events stay.
+ */
+export function verifyTrailEvent(brief: Brief, event: TrailEvent): boolean {
+  switch (event.type) {
+    case 'quoted':
+      return verifyQuote(brief.raw, event.quote, event.span);
+    case 'answered':
+    case 'confirmed': {
+      const reply = replyForTrail(brief, event.replyId);
+      if (!reply) return false;
+      return verifyQuote(reply.text, event.quote, event.span);
+    }
+    case 'later': {
+      const source = brief.laterRequests?.find((request) => request.id === event.requestId);
+      if (!source) return false;
+      return verifyQuote(source.text, event.quote, event.span);
+    }
+    case 'asked':
+    case 'overridden':
+    case 'snapshotted':
+      return true;
+    default:
+      return false;
+  }
+}
+
+function verifyChosen(brief: Brief, item: Item): boolean {
+  if (!item.chosen) return true;
+  const reply =
+    brief.replyHistory.find((entry) => entry.id === item.chosen?.replyId) ??
+    replyForTrail(brief, item.chosen.replyId);
+  if (!reply) return false;
+  return verifyQuote(reply.text, item.chosen.quote, item.chosen.span);
+}
+
+/**
+ * Enforces I1 and I9 across a Brief. In labelled chats/email, every quote must
+ * sit inside one client message body and never in a quoted-reply block.
  */
 export function verifyBrief(b: Brief): { brief: Brief; dropped: string[] } {
   const dropped: string[] = [];
   const droppedItemIds = new Set<string>();
   const verifiedItems: Item[] = [];
+  const labelled = b.format === 'whatsapp' || b.format === 'email';
+  const regions = labelled ? clientRegions(b.messages) : null;
 
   for (const item of b.items) {
     if (!verifyItemQuote(b.raw, item)) {
+      dropped.push(item.id);
+      droppedItemIds.add(item.id);
+      continue;
+    }
+    if (
+      labelled &&
+      item.span &&
+      !item.manual &&
+      (item.kind === 'confirmed' || item.kind === 'unclear') &&
+      !isSpanInsideRegions(item.span, regions ?? [])
+    ) {
       dropped.push(item.id);
       droppedItemIds.add(item.id);
       continue;
@@ -77,7 +135,11 @@ export function verifyBrief(b: Brief): { brief: Brief; dropped: string[] } {
     let nextItem: Item = item;
 
     if (item.allSpans !== undefined) {
-      const validSpans = item.allSpans.filter((span) => isValidSpanTuple(span, b.raw.length));
+      const validSpans = item.allSpans.filter(
+        (span) =>
+          isValidSpanTuple(span, b.raw.length) &&
+          (!labelled || !regions || isSpanInsideRegions(span, regions)),
+      );
       if (validSpans.length !== item.allSpans.length) {
         nextItem = {
           ...nextItem,
@@ -96,6 +158,19 @@ export function verifyBrief(b: Brief): { brief: Brief; dropped: string[] } {
       };
     }
 
+    if (nextItem.trail) {
+      const trail = nextItem.trail.filter((event) => verifyTrailEvent(b, event));
+      if (trail.length !== nextItem.trail.length) {
+        nextItem = { ...nextItem, trail };
+      }
+    }
+
+    if (nextItem.chosen && !verifyChosen(b, nextItem)) {
+      const { chosen: _droppedChosen, ...rest } = nextItem;
+      void _droppedChosen;
+      nextItem = rest;
+    }
+
     verifiedItems.push(nextItem);
   }
 
@@ -104,11 +179,28 @@ export function verifyBrief(b: Brief): { brief: Brief; dropped: string[] } {
       ? b.deliverables.filter((d) => !d.sourceItemId || !droppedItemIds.has(d.sourceItemId))
       : b.deliverables;
 
+  const verifiedSnapshots = b.snapshots.map((snapshot) => {
+    if (!snapshot.confirmation) return snapshot;
+    const reply =
+      b.replyHistory.find((entry) => entry.id === snapshot.confirmation?.replyId) ??
+      b.replyHistory[b.replyHistory.length - 1];
+    if (
+      !reply ||
+      !verifyQuote(reply.text, snapshot.confirmation.quote, snapshot.confirmation.span)
+    ) {
+      const { confirmation: _droppedConfirmation, ...rest } = snapshot;
+      void _droppedConfirmation;
+      return rest;
+    }
+    return snapshot;
+  });
+
   return {
     brief: {
       ...b,
       items: verifiedItems,
       deliverables: verifiedDeliverables,
+      snapshots: verifiedSnapshots,
     },
     dropped,
   };

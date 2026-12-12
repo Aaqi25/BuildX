@@ -153,3 +153,46 @@ Completed accessibility and UI polish fixes from audit `#16`/`#18`, finalized do
 - `npm test`: exited 0 (`Test Files 19 passed (19)`, `Tests 76 passed (76)`, 0 skipped)
 - `npm run build`: exited 0 (`tsc -b && vite build`, 63 modules transformed; emitted `dist/index.html`, `dist/assets/index-DkwlovlH.css`, `dist/assets/index-Dd9F-WW8.js`)
 - `npm run preview` (`vite preview --port 4173 --strictPort`): returned `HTTP_STATUS=200` on `http://localhost:4173/`, then stopped cleanly.
+
+---
+
+## V2 Phases A–H — Speaker-aware briefs, trail, framing signals, confirmation, templates, and packs
+
+### Summary
+Extended QuoteTrail V2 without changing the core rule: every brief line is a verified verbatim quote or a question. Preserved I1–I8 and added I9–I13. Added no runtime dependencies, no backend, no accounts, no analytics, and no network calls with AI off.
+
+### Files Created / Updated
+- `src/engine/types.ts` — Added `Role`, `SourceFormat`, `Option`, `Message`, `TrailEvent`, `LaterRequest`, `SnapshotConfirmation`, v2 `Brief` fields, and `RiskWordEntry`.
+- `src/engine/packs/*.json` — Shipped literal lexicon packs (`core-web`, `branding-design`, `video`, `copywriting`, `mobile-app`, `social-media`, `hinglish`, `tamil-translit`).
+- `src/engine/lexicon.ts` — `PACK_CATALOGUE`, `PACK_LIMITS`, `loadLexicon(enabledPackIds, customWords)`, deterministic merge priority, `validateLexiconPack`, `validateCustomWord`, and forbidden-content checks.
+- `src/engine/hash.ts` — Pure FNV-1a `stableHash` for deterministic ids.
+- `src/engine/parse.ts` — Plain/WhatsApp/email parsing, quoted-reply spans, `clientRegions`, `assignMessageRoles`, `messageIdForSpan`, and `isSpanInsideRegions`.
+- `src/engine/scan.ts` — Unicode-safe literal phrase compilation (no matching inside longer words) and optional allowed-region scanning.
+- `src/engine/analyze.ts` — Message parsing/roles, allowed-region scanning, `quoted` trail events, choice options, and deterministic `mergeReanalysis`.
+- `src/engine/verify.ts` — I9 client-region enforcement, trail/chosen re-verification (I10), and snapshot confirmation re-verification.
+- `src/engine/answerCheck.ts` — Lettered choice replies (`A`, `Option B`, `A) …`), reply ids, chosen metadata, trail events, and pure injected time.
+- `src/engine/scopeGuard.ts` — Framing `signals`, `combined` results, “Wording signals (not conclusions)”, and `buildScopeReplyDraft` (I11).
+- `src/engine/snapshot.ts` — `classifySnapshotConfirmation`, `confirmSnapshot`, `buildSnapshotFollowUp`, and snapshot/confirmation trail events.
+- `src/engine/templates.ts` — `buildNudgeMessage`, `buildPushbackReply`, `buildBlockerNudge`, and neutral template constants (I11, I13).
+- `src/clock.ts` — Injectable `Clock` / `systemClock`.
+- `src/ui/MessageThread.tsx`, `src/ui/SpeakerMap.tsx` — Chat bubbles and client/me/ignored/unknown role mapping.
+- `src/ui/ItemCard.tsx` — Choice chips and expandable Quote Trail.
+- `src/ui/ScopeGuard.tsx` — Signal list and neutral reply draft.
+- `src/ui/Snapshot.tsx` — Snapshot confirmation paste/check UI and follow-up copy.
+- `src/ui/Templates.tsx` — Nudge and pushback copy panels.
+- `src/ui/LexiconSettings.tsx` — Pack enable/disable, custom word form, validation, and apply.
+- `src/ui/App.tsx` — Wired speaker roles, messages, pack re-analysis, trail, snapshot confirmation, templates, and lexicon settings; all timestamps use the injected clock.
+- `src/ui/demoSamples.ts` — Added WhatsApp and email demo samples (9–10).
+- `src/storage/migrate.ts` — `CURRENT_SCHEMA_VERSION = 2`, v1→v2 upgrade (reply ids, messages, roles, packs), and validation for v2 fields.
+- `src/storage/export.ts` — `schemaVersion: 2` export, v1 import upgrade, and `verifyBrief` as the default importer.
+- `index.html` — CSP meta tag for a zero-network default.
+- `tests/scan.test.ts`, `tests/determinism.test.ts`, `tests/no-network.test.tsx`, `tests/parse.test.ts`, `tests/choices.test.ts`, `tests/scopeSignals.test.ts`, `tests/snapshotConfirm.test.ts`, `tests/templates.test.ts`, `tests/ui-speaker.test.tsx` — V2 coverage.
+- `tests/storage.test.ts`, `tests/ui-phase1.test.tsx`, `tests/ui-phase3.test.tsx` — Updated assertions for schema v2 and duplicate quote/reading text now shown in trail/choice UI.
+- `README.md`, `DECISIONS.md`, `CHANGELOG.md`, `demo/requests.md`, `demo/demo-script.md` — V2 architecture, invariants I9–I13, migration notes, demo inputs, and demo walkthrough.
+
+### Verification Results
+- `npm run format:check`: exited 0 (`All matched files use Prettier code style!`).
+- `npm run lint`: exited 0 (`eslint src tests`).
+- `npm run typecheck`: exited 0 (`tsc --noEmit`).
+- `npm test`: exited 0 (`Test Files 28 passed (28)`, `Tests 110 passed (110)`, 0 skipped).
+- `npm run build`: exited 0 (`tsc -b && vite build`, 82 modules transformed; emitted `dist/index.html`, `dist/assets/index-BUCXkU0l.css`, `dist/assets/index-CJtBELOs.js`).

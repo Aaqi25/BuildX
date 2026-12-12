@@ -85,9 +85,24 @@ function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function compileLiteralPattern(pattern: string): RegExp {
+/**
+ * Unicode-aware literal phrase matcher used for all lexicon phrases (I12).
+ * Phrases are escaped and never treated as patterns supplied by users.
+ */
+export function compileLiteralPattern(pattern: string): RegExp {
   const escaped = escapeRegExp(pattern.trim()).replace(/\s+/g, '\\s+');
-  return new RegExp(`\\b${escaped}\\b`, 'gi');
+  return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${escaped}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
+}
+
+function isInsideAllowedRegions(
+  start: number,
+  end: number,
+  allowedRegions: Array<[number, number]> | undefined,
+): boolean {
+  if (!allowedRegions) return true;
+  return allowedRegions.some(
+    ([regionStart, regionEnd]) => start >= regionStart && end <= regionEnd,
+  );
 }
 
 function collectUrlRanges(raw: string): Array<[number, number]> {
@@ -134,7 +149,10 @@ function resolveSameCategoryOverlaps<T extends PositionedSpan>(matches: T[]): T[
   return kept.sort((a, b) => a.span[0] - b.span[0]);
 }
 
-export function extractExplicitCounts(raw: string): ExplicitCountFact[] {
+export function extractExplicitCounts(
+  raw: string,
+  allowedRegions?: Array<[number, number]>,
+): ExplicitCountFact[] {
   if (raw.length === 0) return [];
   const urlRanges = collectUrlRanges(raw);
   const regex =
@@ -148,7 +166,12 @@ export function extractExplicitCounts(raw: string): ExplicitCountFact[] {
     if (!numToken || !unitToken) continue;
     const start = match.index;
     const end = start + match[0].length;
-    if (end <= start || isInsideRanges(start, end, urlRanges)) continue;
+    if (
+      end <= start ||
+      isInsideRanges(start, end, urlRanges) ||
+      !isInsideAllowedRegions(start, end, allowedRegions)
+    )
+      continue;
     const count = parseCountValue(numToken);
     if (count === null) continue;
     facts.push({
@@ -162,7 +185,10 @@ export function extractExplicitCounts(raw: string): ExplicitCountFact[] {
   return resolveSameCategoryOverlaps(facts);
 }
 
-export function extractExplicitDates(raw: string): ExplicitDateFact[] {
+export function extractExplicitDates(
+  raw: string,
+  allowedRegions?: Array<[number, number]>,
+): ExplicitDateFact[] {
   if (raw.length === 0) return [];
   const urlRanges = collectUrlRanges(raw);
   const patterns = [
@@ -177,7 +203,11 @@ export function extractExplicitDates(raw: string): ExplicitDateFact[] {
     while ((match = regex.exec(raw)) !== null) {
       const start = match.index;
       const end = start + match[0].length;
-      if (end > start && !isInsideRanges(start, end, urlRanges)) {
+      if (
+        end > start &&
+        !isInsideRanges(start, end, urlRanges) &&
+        isInsideAllowedRegions(start, end, allowedRegions)
+      ) {
         facts.push({
           quote: raw.slice(start, end),
           span: [start, end],
@@ -193,7 +223,11 @@ export function extractExplicitDates(raw: string): ExplicitDateFact[] {
  * Scans raw client text against the lexicon using case-insensitive, word-bounded regexes.
  * All returned quotes are verbatim slices `raw.slice(start, end)`.
  */
-export function scanRaw(raw: string, lexicon: Lexicon): ScanResult {
+export function scanRaw(
+  raw: string,
+  lexicon: Lexicon,
+  allowedRegions?: Array<[number, number]>,
+): ScanResult {
   if (raw.length === 0) {
     return {
       riskMatches: [],
@@ -218,7 +252,11 @@ export function scanRaw(raw: string, lexicon: Lexicon): ScanResult {
       while ((match = regex.exec(raw)) !== null) {
         const start = match.index;
         const end = start + match[0].length;
-        if (end > start && !isInsideRanges(start, end, urlRanges)) {
+        if (
+          end > start &&
+          !isInsideRanges(start, end, urlRanges) &&
+          isInsideAllowedRegions(start, end, allowedRegions)
+        ) {
           rawRiskHits.push({
             entry,
             quote: raw.slice(start, end),
@@ -244,7 +282,11 @@ export function scanRaw(raw: string, lexicon: Lexicon): ScanResult {
       while ((match = regex.exec(raw)) !== null) {
         const start = match.index;
         const end = start + match[0].length;
-        if (end > start && !isInsideRanges(start, end, urlRanges)) {
+        if (
+          end > start &&
+          !isInsideRanges(start, end, urlRanges) &&
+          isInsideAllowedRegions(start, end, allowedRegions)
+        ) {
           rawDelivHits.push({
             entry,
             quote: raw.slice(start, end),
@@ -328,7 +370,11 @@ export function scanRaw(raw: string, lexicon: Lexicon): ScanResult {
       while ((match = regex.exec(raw)) !== null) {
         const start = match.index;
         const end = start + match[0].length;
-        if (end > start && !isInsideRanges(start, end, urlRanges)) {
+        if (
+          end > start &&
+          !isInsideRanges(start, end, urlRanges) &&
+          isInsideAllowedRegions(start, end, allowedRegions)
+        ) {
           candidates.push({
             quote: raw.slice(start, end),
             span: [start, end],
@@ -355,7 +401,7 @@ export function scanRaw(raw: string, lexicon: Lexicon): ScanResult {
     riskMatches: Array.from(riskGroups.values()),
     deliverableMatches: Array.from(delivGroups.values()),
     essentialConfirmations,
-    explicitCounts: extractExplicitCounts(raw),
-    explicitDates: extractExplicitDates(raw),
+    explicitCounts: extractExplicitCounts(raw, allowedRegions),
+    explicitDates: extractExplicitDates(raw, allowedRegions),
   };
 }

@@ -1,0 +1,144 @@
+{
+  "id": "social-media",
+  "name": "Social media",
+  "language": "en",
+  "version": 1,
+  "reviewed": false,
+  "reviewReason": "Needs review by a native speaker before default-on use",
+  "riskWords": [
+    {
+      "id": "sm-viral",
+      "label": "viral",
+      "phrases": ["viral"],
+      "patterns": ["viral"],
+      "severity": 4,
+      "reason": "A viral result is not a deliverable",
+      "readings": ["A shareable clip", "A trend-led post", "A memorable idea"],
+      "question": "What would make people share it?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "sm-engagement",
+      "label": "engagement",
+      "phrases": ["engagement"],
+      "patterns": ["engagement"],
+      "severity": 3,
+      "reason": "What counts as engagement is undefined",
+      "readings": ["Replies and saves", "Shares and mentions", "A mix of responses"],
+      "question": "Which responses matter most?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "sm-growth",
+      "label": "growth",
+      "phrases": ["growth"],
+      "patterns": ["growth"],
+      "severity": 4,
+      "reason": "The growth target is undefined",
+      "readings": ["A steady posting rhythm", "A focused campaign", "A new channel launch"],
+      "question": "What should grow, and what would show it?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "sm-followers",
+      "label": "followers",
+      "phrases": ["followers"],
+      "patterns": ["followers"],
+      "severity": 4,
+      "reason": "A follower target is not a deliverable",
+      "readings": ["A reach-focused plan", "A community-focused plan", "A profile refresh"],
+      "question": "Who should follow, and why?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "sm-daily",
+      "label": "daily posts",
+      "phrases": ["daily posts", "daily post"],
+      "patterns": ["daily posts", "daily post"],
+      "severity": 4,
+      "reason": "The volume and formats are undefined",
+      "readings": ["A simple post rhythm", "A mix of formats", "A full calendar"],
+      "question": "Which formats can you support each time?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "sm-manage",
+      "label": "manage my page",
+      "phrases": ["manage my page", "manage our page"],
+      "patterns": ["manage my page", "manage our page"],
+      "severity": 5,
+      "reason": "The full job is not described",
+      "readings": ["Posting only", "Posting and replies", "A complete channel handover"],
+      "question": "Which tasks should be included?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "sm-trending",
+      "label": "trending",
+      "phrases": ["trending"],
+      "patterns": ["trending"],
+      "severity": 3,
+      "reason": "Trending is not a stable target",
+      "readings": ["A trend-led style", "A timely campaign", "A reusable template"],
+      "question": "Which trends should the work follow?",
+      "answerType": "criteria"
+    },
+    {
+      "id": "sm-ads",
+      "label": "ads",
+      "phrases": ["ads", "adverts"],
+      "patterns": ["ads", "adverts"],
+      "severity": 4,
+      "reason": "The paid plan is undefined",
+      "readings": ["A small boost", "A focused campaign", "A full paid plan"],
+      "question": "Which posts should be promoted, and to whom?",
+      "answerType": "criteria"
+    }
+  ],
+  "deliverableNouns": [
+    {
+      "id": "sm-reel",
+      "label": "reel",
+      "phrases": ["reel"],
+      "patterns": ["reel"],
+      "impliedTbc": ["Length: TBC", "Style: TBC"]
+    },
+    {
+      "id": "sm-calendar",
+      "label": "content calendar",
+      "phrases": ["content calendar"],
+      "patterns": ["content calendar"],
+      "impliedTbc": ["Channels: TBC", "Formats: TBC"]
+    },
+    {
+      "id": "sm-post",
+      "label": "post",
+      "phrases": ["post"],
+      "patterns": ["post"],
+      "impliedTbc": ["Format: TBC", "Tone: TBC"]
+    },
+    {
+      "id": "sm-carousel",
+      "label": "carousel",
+      "phrases": ["carousel"],
+      "patterns": ["carousel"],
+      "impliedTbc": ["Slides: TBC", "Content: TBC"]
+    },
+    {
+      "id": "sm-story",
+      "label": "story",
+      "phrases": ["story"],
+      "patterns": ["story"],
+      "impliedTbc": ["Frames: TBC", "Content: TBC"]
+    },
+    {
+      "id": "sm-campaign",
+      "label": "campaign",
+      "phrases": ["campaign"],
+      "patterns": ["campaign"],
+      "impliedTbc": ["Goal: TBC", "Channels: TBC"]
+    }
+  ],
+  "creepPhrases": [],
+  "deflectionPatterns": []
+}
