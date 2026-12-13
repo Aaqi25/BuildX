@@ -1,5 +1,6 @@
 import type { Message } from '../engine/types';
 import type { Role } from '../engine/types';
+import { GlassSelect } from './GlassSelect';
 
 const ROLE_LABEL: Record<Role, string> = {
   client: 'Client',
@@ -50,18 +51,12 @@ export function SpeakerMap({ messages, roles, onChange, onApply, dirty }: Speake
               <label className="sr-only" htmlFor={id}>
                 Role for {speaker}
               </label>
-              <select
+              <GlassSelect
                 id={id}
-                className="select-control"
                 value={value}
-                onChange={(event) => onChange(speaker, event.target.value as Role)}
-              >
-                {ROLE_OPTIONS.map((role) => (
-                  <option key={role} value={role}>
-                    {ROLE_LABEL[role]}
-                  </option>
-                ))}
-              </select>
+                options={ROLE_OPTIONS.map((role) => ({ value: role, label: ROLE_LABEL[role] }))}
+                onChange={(nextRole) => onChange(speaker, nextRole as Role)}
+              />
             </li>
           );
         })}

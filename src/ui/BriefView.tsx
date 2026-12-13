@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import type { Brief, Deliverable, Item, Status } from '../engine/types';
 import { exportBriefToText } from '../storage/export';
 import { CopyButton } from './CopyButton';
+import { GlassSelect } from './GlassSelect';
 import { ItemCard } from './ItemCard';
 import { STATUS_OPTIONS, getStatusMeta } from './statusDisplay';
 
@@ -497,20 +498,14 @@ export const BriefView = memo(function BriefView({
                             <label htmlFor={`manual-status-${item.id}`} className="sr-only">
                               Status for {item.label}
                             </label>
-                            <select
+                            <GlassSelect
                               id={`manual-status-${item.id}`}
-                              className="select-control"
                               value={item.status}
-                              onChange={(e) =>
-                                onUpdateItem(item.id, { status: e.target.value as Status })
+                              options={STATUS_OPTIONS}
+                              onChange={(nextStatus) =>
+                                onUpdateItem(item.id, { status: nextStatus as Status })
                               }
-                            >
-                              {STATUS_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
+                            />
                             <button
                               type="button"
                               className="btn btn-danger-ghost btn-sm"

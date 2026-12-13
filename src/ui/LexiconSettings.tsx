@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PACK_CATALOGUE, stableHash, validateCustomWord } from '../engine/index.ts';
 import type { RiskWordEntry } from '../engine/types';
+import { GlassSelect } from './GlassSelect';
 
 export interface LexiconSettingsProps {
   enabledPackIds: string[];
@@ -176,18 +177,12 @@ export function LexiconSettings({ enabledPackIds, customWords, onApply }: Lexico
         <label htmlFor="custom-severity" className="field-label-sm">
           Severity (1–5)
         </label>
-        <select
+        <GlassSelect
           id="custom-severity"
-          className="select-control"
-          value={severity}
-          onChange={(e) => setSeverity(Number(e.target.value))}
-        >
-          {[1, 2, 3, 4, 5].map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
+          value={String(severity)}
+          options={[1, 2, 3, 4, 5].map((val) => ({ value: String(val), label: String(val) }))}
+          onChange={(nextVal) => setSeverity(Number(nextVal))}
+        />
         <button type="submit" className="btn btn-inspect-soft btn-sm">
           Add custom word
         </button>

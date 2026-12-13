@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { AI_CONSENT_NOTICE } from '../ai/prompt';
 import type { AiProviderKind } from '../ai/providers';
 import { DEMO_SAMPLES } from './demoSamples';
+import { GlassSelect } from './GlassSelect';
 
 export const LONG_INPUT_THRESHOLD = 20000;
 
@@ -50,8 +51,7 @@ export const PasteBox = memo(function PasteBox({
 }: PasteBoxProps) {
   const isLongInput = value.length > LONG_INPUT_THRESHOLD;
 
-  function handleSampleChange(event: React.ChangeEvent<HTMLSelectElement>) {
-    const sampleId = event.target.value;
+  function handleSampleSelect(sampleId: string) {
     if (!sampleId) {
       return;
     }
@@ -59,7 +59,6 @@ export const PasteBox = memo(function PasteBox({
     if (found) {
       onChange(found.text);
     }
-    event.target.value = '';
   }
 
   const effectiveAi = aiState ?? DEFAULT_AI_CONTROLS_STATE;
@@ -74,22 +73,14 @@ export const PasteBox = memo(function PasteBox({
           <label htmlFor="load-sample-select" className="sr-only">
             Load sample request
           </label>
-          <select
+          <GlassSelect
             id="load-sample-select"
-            className="select-control"
-            defaultValue=""
-            onChange={handleSampleChange}
-            aria-label="Load sample"
-          >
-            <option value="" disabled>
-              Load sample…
-            </option>
-            {DEMO_SAMPLES.map((sample) => (
-              <option key={sample.id} value={sample.id}>
-                {sample.label}
-              </option>
-            ))}
-          </select>
+            ariaLabel="Load sample"
+            value=""
+            placeholder="Load sample…"
+            options={DEMO_SAMPLES.map((sample) => ({ value: sample.id, label: sample.label }))}
+            onChange={handleSampleSelect}
+          />
         </div>
       </div>
 
@@ -202,18 +193,19 @@ export const PasteBox = memo(function PasteBox({
                 <label htmlFor="ai-provider-select" className="field-label-sm">
                   Provider
                 </label>
-                <select
+                <GlassSelect
                   id="ai-provider-select"
-                  className="select-control select-control-full"
+                  className="select-control-full"
                   value={effectiveAi.providerKind}
-                  onChange={(e) =>
-                    onAiStateChange({ providerKind: e.target.value as AiProviderKind })
+                  options={[
+                    { value: 'openai', label: 'OpenAI-compatible' },
+                    { value: 'anthropic', label: 'Anthropic' },
+                    { value: 'custom', label: 'Custom endpoint' },
+                  ]}
+                  onChange={(nextKind) =>
+                    onAiStateChange({ providerKind: nextKind as AiProviderKind })
                   }
-                >
-                  <option value="openai">OpenAI-compatible</option>
-                  <option value="anthropic">Anthropic</option>
-                  <option value="custom">Custom endpoint</option>
-                </select>
+                />
               </div>
               <div>
                 <label htmlFor="ai-api-key" className="field-label-sm">

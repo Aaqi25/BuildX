@@ -1,4 +1,5 @@
 import type { Item, Status } from '../engine/types';
+import { GlassSelect } from './GlassSelect';
 import { STATUS_OPTIONS, getStatusMeta } from './statusDisplay';
 
 export interface ItemCardProps {
@@ -212,19 +213,13 @@ export function ItemCard({
           >
             Status
           </label>
-          <select
+          <GlassSelect
             id={`status-${item.id}`}
-            aria-label={`Status for ${item.label}`}
-            className="select-control"
+            ariaLabel={`Status for ${item.label}`}
             value={item.status}
-            onChange={(e) => onUpdateItem(item.id, { status: e.target.value as Status })}
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={STATUS_OPTIONS}
+            onChange={(nextStatus) => onUpdateItem(item.id, { status: nextStatus as Status })}
+          />
         </div>
       </div>
     </article>

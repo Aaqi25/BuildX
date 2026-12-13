@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { checkAnswers } from '../engine/answerCheck';
 import type { AnswerEvaluation, Brief, Status } from '../engine/types';
+import { GlassSelect } from './GlassSelect';
 import { STATUS_OPTIONS, getStatusMeta } from './statusDisplay';
 
 export interface ReplyCheckProps {
@@ -128,21 +129,15 @@ export function ReplyCheck({ brief, onApplyReply, onOverrideStatus }: ReplyCheck
                       <label htmlFor={`reply-status-${ev.itemId}`} className="sr-only">
                         Override status for {item?.label ?? ev.itemId}
                       </label>
-                      <select
+                      <GlassSelect
                         id={`reply-status-${ev.itemId}`}
-                        aria-label={`Override status for ${item?.label ?? ev.itemId}`}
-                        className="select-control"
+                        ariaLabel={`Override status for ${item?.label ?? ev.itemId}`}
                         value={currentStatus}
-                        onChange={(e) =>
-                          onOverrideStatus(ev.itemId, e.target.value as Status, matchedAnswer)
+                        options={STATUS_OPTIONS}
+                        onChange={(nextStatus) =>
+                          onOverrideStatus(ev.itemId, nextStatus as Status, matchedAnswer)
                         }
-                      >
-                        {STATUS_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
+                      />
                       {matchedAnswer && currentStatus !== 'settled' ? (
                         <button
                           type="button"
