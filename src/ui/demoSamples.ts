@@ -37,6 +37,11 @@ export const DEMO_SAMPLES: DemoSample[] = [
     text: 'website venum, modern ah irukanum',
   },
   {
+    id: 'sample-hinglish',
+    label: '5b. Mixed-language (Hinglish + English)',
+    text: 'Ek simple sa modern website chahiye, jaldi bana do please.',
+  },
+  {
     id: 'sample-6',
     label: '6. Whitespace, emoji, and URLs',
     text: '  Hey!!   Check https://example.com/modern-design 🚀   We want a   website   with a dashboard 📊   ',

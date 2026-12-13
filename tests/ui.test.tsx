@@ -38,6 +38,14 @@ describe('QuoteTrail full UI suite', () => {
     fireEvent.change(textarea, { target: { value: longRequest } });
     expect(screen.getByText(/Notice: input is over 20,000 characters/i)).toBeInTheDocument();
 
+    // Load Hinglish sample from menu, then sample 1
+    fireEvent.change(screen.getByLabelText('Load sample'), {
+      target: { value: 'sample-hinglish' },
+    });
+    expect(textarea).toHaveValue(
+      'Ek simple sa modern website chahiye, jaldi bana do please.',
+    );
+
     // Load sample 1 from menu
     fireEvent.change(screen.getByLabelText('Load sample'), { target: { value: 'sample-1' } });
     expect(textarea).toHaveValue('Build a modern website quickly.');
