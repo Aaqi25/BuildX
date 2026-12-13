@@ -40,7 +40,7 @@ Open the local Vite URL printed in your terminal. With AI enhancer off (the defa
 - `src/storage/` — Versioned `localStorage` persistence (`schemaVersion: 2`) with automatic in-memory fallback (`local.ts`), v1→v2 migration (`migrate.ts`), and `.txt`, `.md`, and `.json` export/import with I1/I9/I10 re-verification (`export.ts`). Old schema v1 project files still import; v2 files round-trip.
 - `src/ai/` — Optional, default-OFF AI enhancer (`enhancer.ts`, `prompt.ts`, `providers.ts`) requiring explicit user consent, memory-only API keys, strict schema/I3 validation, and automatic fallback to the rule engine on any bad quote or failure.
 - `src/voice/` — Optional Web Speech API (`SpeechRecognition`) controller (`speech.ts`) with browser feature detection.
-- `src/ui/` & `src/styles/` — Accessible, responsive React 18 UI with CSS variables supporting system/light/dark themes, two-way click-to-prove highlights, speaker-aware chat bubbles, choice chips, Quote Trail, snapshot confirmation, follow-up templates, and lexicon settings.
+- `src/ui/` & `src/styles/` — Accessible, responsive React 18 UI with CSS variables supporting system/light/dark themes. The interface is an iOS-style frosted-glass theme built on `#4C0000`, `#AD0000`, and white, with a self-hosted Figtree typeface (`public/fonts/`, no external requests), translucent borderless surfaces, glass dropdown controls, staggered entrance motion, and press/hover feedback that respects `prefers-reduced-motion`. Includes two-way click-to-prove highlights, speaker-aware chat bubbles, choice chips, Quote Trail, snapshot confirmation, follow-up templates, and lexicon settings.
 
 ## Core Invariants
 
@@ -58,13 +58,13 @@ Open the local Vite URL printed in your terminal. With AI enhancer off (the defa
 12. **I12 Lexicon as literal data:** Word packs and custom words are literal phrase lists, validated as data and never executed as code.
 13. **I13 No legal/authority claims:** Output never claims legal authority, entitlement, contract terms, or that the freelancer is “right”.
 
-## Deployment (Static Build)
+## Deployment (Render & Static Build)
 
-`npm run build` produces a static bundle in `dist/` with zero backend dependencies:
+QuoteTrail includes a Node HTTP backend (`server/index.mjs`) and a Render Blueprint (`render.yaml`) supporting both split and single-service Render hosting:
 
-- **Vercel:** Connect the repo, set build command to `npm run build` and output directory to `dist`.
-- **Netlify:** Connect the repo (or run `netlify deploy --prod --dir=dist`), build command `npm run build`, publish directory `dist`.
-- **GitHub Pages:** Build `dist/` and publish the static directory (e.g., via `actions/deploy-pages`), setting `base` in `vite.config.ts` if hosted under a repository subpath.
+- **Render Blueprint (Frontend Static Site + Backend Web Service):** Connect the repository to Render using `render.yaml` (`quotetrail-api` Node service + `quotetrail-frontend` static site with `VITE_API_HOST` wired automatically and `/api/health` health check).
+- **Render Single Web Service:** Build command `npm ci && npm run build`, start command `npm start` (binds `0.0.0.0:$PORT`, serves `dist/`, `/api/health`, `/healthz`, and `/api/ai/enhance`).
+- **Static Hosts (Vercel / Netlify / GitHub Pages):** `npm run build` outputs a standalone static bundle in `dist/` (runs 100% client-side with zero network calls when AI enhancer is off).
 
 ## Limitations
 

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { buildNudgeMessage, buildPushbackReply } from '../engine/templates';
 import type { Brief } from '../engine/types';
 import { CopyButton } from './CopyButton';
@@ -11,7 +12,7 @@ export interface TemplatesProps {
  * Neutral nudge and pushback templates. Both are suggestions, never claims
  * about scope, cost, time, or authority (I11, I13).
  */
-export function Templates({ brief, onCopyText }: TemplatesProps) {
+export const Templates = memo(function Templates({ brief, onCopyText }: TemplatesProps) {
   if (!brief) {
     return null;
   }
@@ -39,7 +40,7 @@ export function Templates({ brief, onCopyText }: TemplatesProps) {
         />
         <CopyButton
           label="Copy nudge"
-          className="btn btn-secondary btn-sm"
+          className="btn btn-copy btn-sm"
           onCopy={() => onCopyText(nudge, 'nudge message')}
         />
       </div>
@@ -57,10 +58,10 @@ export function Templates({ brief, onCopyText }: TemplatesProps) {
         />
         <CopyButton
           label="Copy pushback reply"
-          className="btn btn-secondary btn-sm"
+          className="btn btn-copy btn-sm"
           onCopy={() => onCopyText(pushback, 'pushback reply')}
         />
       </div>
     </section>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { Brief, Deliverable, Item, Status } from '../engine/types';
 import { exportBriefToText } from '../storage/export';
 import { CopyButton } from './CopyButton';
@@ -82,18 +82,12 @@ function formatDeliverablesSectionText(deliverables: Deliverable[]): string {
 
 function formatQuestionsSectionText(items: Item[]): string {
   if (items.length === 0) {
-    return '5. Questions for the client\n- None';
+    return '';
   }
-  return [
-    '5. Questions for the client',
-    ...items.map(
-      (item, idx) =>
-        `${idx + 1}. [QUESTION] ${item.label}: ${item.question ?? ''}${item.manual ? ' (added by you)' : ''}`,
-    ),
-  ].join('\n');
+  return items.map((item, idx) => `${idx + 1}. ${(item.question ?? '').trim()}`).join('\n');
 }
 
-export function BriefView({
+export const BriefView = memo(function BriefView({
   brief,
   activeItemId = null,
   itemFocusTick = 0,
@@ -143,14 +137,52 @@ export function BriefView({
 
   if (!brief) {
     return (
-      <section className="panel empty-panel" aria-labelledby="brief-heading">
-        <h2 id="brief-heading" className="panel-title">
-          Draft brief
-        </h2>
-        <p className="empty-hint">
-          Paste a client request on the left and click Generate brief to verify every quote and
-          surface missing decisions.
-        </p>
+      <section className="panel onboarding-card" aria-labelledby="brief-heading">
+        <div>
+          <h2 id="brief-heading" className="panel-title">
+            Draft brief
+          </h2>
+          <p className="empty-hint">
+            Paste a client request on the left (or pick a sample) and click{' '}
+            <strong>Generate brief</strong> to verify every quote and surface missing decisions.
+          </p>
+        </div>
+        <ol className="onboarding-steps">
+          <li className="onboarding-step">
+            <span className="onboarding-step-num" aria-hidden="true">
+              1
+            </span>
+            <div>
+              <span className="onboarding-step-title">Verify quotes</span>
+              <span className="onboarding-step-desc">
+                Every confirmed or unclear item links straight back to the client&apos;s exact
+                words.
+              </span>
+            </div>
+          </li>
+          <li className="onboarding-step">
+            <span className="onboarding-step-num" aria-hidden="true">
+              2
+            </span>
+            <div>
+              <span className="onboarding-step-title">Send Top-5 questions</span>
+              <span className="onboarding-step-desc">
+                Copy a single send-ready paragraph under Messages to clear open blockers.
+              </span>
+            </div>
+          </li>
+          <li className="onboarding-step">
+            <span className="onboarding-step-num" aria-hidden="true">
+              3
+            </span>
+            <div>
+              <span className="onboarding-step-title">Lock an Agreement Snapshot</span>
+              <span className="onboarding-step-desc">
+                Save a versioned snapshot before quoting and check later requests against it.
+              </span>
+            </div>
+          </li>
+        </ol>
       </section>
     );
   }
@@ -199,7 +231,7 @@ export function BriefView({
         </h2>
         <CopyButton
           label="Copy whole brief"
-          className="btn btn-secondary btn-sm"
+          className="btn btn-copy btn-sm"
           onCopy={() => onCopyText(exportBriefToText(brief), 'whole brief')}
         />
       </div>
@@ -384,7 +416,7 @@ export function BriefView({
                     {deliverable.manual ? <span className="meta-pill">added by you</span> : null}
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className="btn btn-danger-ghost btn-sm"
                       onClick={() => onDeleteDeliverable(deliverable.id)}
                       aria-label={`Delete deliverable ${deliverable.text}`}
                     >
@@ -407,7 +439,7 @@ export function BriefView({
                 value={newDeliverableText}
                 onChange={(e) => setNewDeliverableText(e.target.value)}
               />
-              <button type="submit" className="btn btn-secondary btn-sm">
+              <button type="submit" className="btn btn-inspect-soft btn-sm">
                 Add deliverable
               </button>
             </form>
@@ -430,6 +462,7 @@ export function BriefView({
           <CopyButton
             label="Copy section"
             className="btn btn-ghost btn-sm"
+            disabled={questions.length === 0}
             onCopy={() =>
               onCopyText(formatQuestionsSectionText(questions), 'Questions for the client')
             }
@@ -480,7 +513,7 @@ export function BriefView({
                             </select>
                             <button
                               type="button"
-                              className="btn btn-ghost btn-sm"
+                              className="btn btn-danger-ghost btn-sm"
                               onClick={() => onDeleteItem(item.id)}
                               aria-label={`Delete question ${item.label}`}
                             >
@@ -533,11 +566,11 @@ export function BriefView({
                 id="new-question-text"
                 type="text"
                 className="input-control"
-                placeholder="Add a manual question for the client…"
+                placeholder="Question for the client…"
                 value={newQuestionText}
                 onChange={(e) => setNewQuestionText(e.target.value)}
               />
-              <button type="submit" className="btn btn-secondary btn-sm">
+              <button type="submit" className="btn btn-inspect-soft btn-sm">
                 Add question
               </button>
             </form>
@@ -546,4 +579,4 @@ export function BriefView({
       </div>
     </section>
   );
-}
+});

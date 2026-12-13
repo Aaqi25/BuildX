@@ -1,132 +1,154 @@
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/figtree-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: dark;
+  interpolate-size: allow-keywords;
+
+  --font-sans:
+    'Figtree', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text',
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
 
-  --bg: #f8f9fa;
-  --surface: #ffffff;
-  --surface-subtle: #f1f3f5;
-  --border: #d8dee6;
-  --border-strong: #9aa7b8;
-  --text: #141a21;
-  --text-muted: #4b5563;
+  /* Deep Obsidian Apple Glass Workspace */
+  --bg: #06080f;
+  --bg-deep: #04050a;
+  --bg-mid: #101624;
+  --bg-bright: #4f46e5;
 
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: #eff6ff;
-  --accent-text: #ffffff;
+  /* Smoky translucent Apple iOS glass surfaces */
+  --surface: rgba(20, 26, 40, 0.48);
+  --surface-subtle: rgba(10, 14, 24, 0.46);
+  --surface-hover: rgba(30, 38, 58, 0.62);
+  --surface-muted: rgba(15, 20, 32, 0.5);
+  --surface-solid: #111624;
 
-  --confirmed-bg: #ecfdf5;
-  --confirmed-border: #6ee7b7;
-  --confirmed-text: #065f46;
+  /* Crisp Apple hairline borders & catchlights */
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --glass-border: rgba(255, 255, 255, 0.13);
+  --glass-border-hover: rgba(255, 255, 255, 0.22);
 
-  --unclear-bg: #fffbeb;
-  --unclear-border: #fcd34d;
-  --unclear-text: #92400e;
+  --text: #f1f5f9;
+  --text-muted: rgba(226, 232, 240, 0.78);
+  --text-subtle: rgba(148, 163, 184, 0.72);
 
-  --missing-bg: #fef2f2;
-  --missing-border: #fca5a5;
-  --missing-text: #991b1b;
+  --glass-bg: rgba(14, 18, 29, 0.46);
+  --glass-bg-strong: rgba(18, 24, 38, 0.58);
+  --glass-bg-soft: rgba(10, 14, 24, 0.38);
+  --glass-card-bg: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(15, 20, 33, 0.44) 100%
+  );
+  --glass-sheen: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(255, 255, 255, 0.015) 45%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  --glass-blur: blur(28px) saturate(195%);
+  --glass-blur-picker: blur(32px) saturate(210%);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 0.5px rgba(255, 255, 255, 0.05);
+  --glass-shadow:
+    0 20px 48px -12px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    var(--glass-highlight);
+  --glass-shadow-raised:
+    0 26px 60px -12px rgba(0, 0, 0, 0.68),
+    0 6px 18px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 
-  --question-bg: #eef2ff;
-  --question-border: #a5b4fc;
-  --question-text: #3730a3;
+  /* Primary action: calm, authoritative Electric Indigo */
+  --commit: #4f46e5;
+  --commit-hover: #6366f1;
+  --commit-soft: rgba(99, 102, 241, 0.15);
+  --commit-border: rgba(129, 140, 248, 0.32);
+  --commit-text: #f8fafc;
+  --commit-glow: rgba(79, 70, 229, 0.34);
 
-  --neutral-bg: #f3f4f6;
-  --neutral-border: #d1d5db;
-  --neutral-text: #374151;
+  /* Secondary inspect accent: refined Cobalt Sky */
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-soft: rgba(56, 189, 248, 0.12);
+  --accent-border: rgba(56, 189, 248, 0.25);
+  --accent-text: #06101b;
+  --accent-glow: rgba(56, 189, 248, 0.22);
 
-  --highlight-bg: #fef08a;
-  --highlight-active-bg: #fde047;
-  --highlight-border: #ca8a04;
+  /* Restrained semantic states (clear meaning, zero neon distraction) */
+  --confirmed-bg: rgba(16, 185, 129, 0.12);
+  --confirmed-border: rgba(52, 211, 153, 0.26);
+  --confirmed-text: #6ee7b7;
+  --confirmed-bar: #10b981;
 
-  --focus-ring: 0 0 0 3px rgba(29, 78, 216, 0.35);
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-}
+  --unclear-bg: rgba(245, 158, 11, 0.12);
+  --unclear-border: rgba(251, 191, 36, 0.26);
+  --unclear-text: #fcd34d;
+  --unclear-bar: #f59e0b;
+  --unclear-glow: rgba(245, 158, 11, 0.18);
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #0f141a;
-    --surface: #161d26;
-    --surface-subtle: #1d2632;
-    --border: #2a3544;
-    --border-strong: #4b5c73;
-    --text: #eef2f6;
-    --text-muted: #a8b4c4;
+  --missing-bg: rgba(244, 63, 94, 0.13);
+  --missing-border: rgba(251, 113, 133, 0.28);
+  --missing-text: #fda4af;
+  --missing-bar: #f43f5e;
+  --danger-solid: #e11d48;
+  --danger-glow: rgba(244, 63, 94, 0.22);
 
-    --accent: #60a5fa;
-    --accent-hover: #93c5fd;
-    --accent-soft: #172554;
-    --accent-text: #0b1220;
-
-    --confirmed-bg: #062c22;
-    --confirmed-border: #059669;
-    --confirmed-text: #a7f3d0;
-
-    --unclear-bg: #2e2005;
-    --unclear-border: #d97706;
-    --unclear-text: #fde68a;
-
-    --missing-bg: #351114;
-    --missing-border: #dc2626;
-    --missing-text: #fecaca;
-
-    --question-bg: #1e1b4b;
-    --question-border: #6366f1;
-    --question-text: #c7d2fe;
-
-    --neutral-bg: #1f2937;
-    --neutral-border: #4b5563;
-    --neutral-text: #e5e7eb;
-
-    --highlight-bg: #713f12;
-    --highlight-active-bg: #854d0e;
-    --highlight-border: #facc15;
-
-    --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.45);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  }
-}
-
-:root[data-theme='dark'] {
-  --bg: #0f141a;
-  --surface: #161d26;
-  --surface-subtle: #1d2632;
-  --border: #2a3544;
-  --border-strong: #4b5c73;
-  --text: #eef2f6;
-  --text-muted: #a8b4c4;
-
-  --accent: #60a5fa;
-  --accent-hover: #93c5fd;
-  --accent-soft: #172554;
-  --accent-text: #0b1220;
-
-  --confirmed-bg: #062c22;
-  --confirmed-border: #059669;
-  --confirmed-text: #a7f3d0;
-
-  --unclear-bg: #2e2005;
-  --unclear-border: #d97706;
-  --unclear-text: #fde68a;
-
-  --missing-bg: #351114;
-  --missing-border: #dc2626;
-  --missing-text: #fecaca;
-
-  --question-bg: #1e1b4b;
-  --question-border: #6366f1;
+  --question-bg: rgba(99, 102, 241, 0.14);
+  --question-border: rgba(129, 140, 248, 0.28);
   --question-text: #c7d2fe;
 
-  --neutral-bg: #1f2937;
-  --neutral-border: #4b5563;
-  --neutral-text: #e5e7eb;
+  --neutral-bg: rgba(255, 255, 255, 0.055);
+  --neutral-border: rgba(255, 255, 255, 0.1);
+  --neutral-text: #cbd5e1;
 
-  --highlight-bg: #713f12;
-  --highlight-active-bg: #854d0e;
-  --highlight-border: #facc15;
+  --warning: #fbbf24;
 
-  --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.45);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --highlight-bg: rgba(245, 158, 11, 0.16);
+  --highlight-active-bg: rgba(79, 70, 229, 0.34);
+  --highlight-border: rgba(251, 191, 36, 0.32);
+
+  --header-glass: rgba(10, 14, 24, 0.56);
+  --backdrop: rgba(4, 6, 12, 0.58);
+  --picker-bg: rgba(16, 22, 36, 0.58);
+
+  --focus-ring: 0 0 0 3px rgba(99, 102, 241, 0.38);
+  --radius-xs: 8px;
+  --radius-sm: 11px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --shadow-lg: 0 24px 52px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --bg-layer:
+    linear-gradient(
+      175deg,
+      rgba(6, 9, 16, 0.78) 0%,
+      rgba(8, 11, 20, 0.84) 50%,
+      rgba(5, 7, 13, 0.92) 100%
+    ),
+    url('/background.jpg');
 }

@@ -29,6 +29,7 @@ describe('QuoteTrail Phase 3 UI (Reading Spread & Top-5)', () => {
       0,
     );
 
+    fireEvent.click(screen.getByRole('tab', { name: /^Messages/i }));
     const top5Textarea = screen.getByLabelText(/Single-paragraph message ready to edit/i);
     const initialVal = (top5Textarea as HTMLTextAreaElement).value;
     expect(initialVal.startsWith(TOP5_PREFIX)).toBe(true);
@@ -53,6 +54,7 @@ describe('QuoteTrail Phase 3 UI (Reading Spread & Top-5)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));
 
+    fireEvent.click(screen.getByRole('tab', { name: /^Messages/i }));
     expect(screen.getByText(TOP5_EMPTY_MESSAGE)).toBeInTheDocument();
   });
 });

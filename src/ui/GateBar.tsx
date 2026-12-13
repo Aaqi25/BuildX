@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { blockers, formatGateLabel, isReadyToQuote } from '../engine/gate';
 import type { Brief } from '../engine/types';
 
@@ -6,7 +7,7 @@ export interface GateBarProps {
   onSelectBlocker?: (itemId: string) => void;
 }
 
-export function GateBar({ brief, onSelectBlocker }: GateBarProps) {
+export const GateBar = memo(function GateBar({ brief, onSelectBlocker }: GateBarProps) {
   if (!brief) {
     return (
       <div
@@ -17,7 +18,8 @@ export function GateBar({ brief, onSelectBlocker }: GateBarProps) {
       >
         <div className="gate-bar-inner" aria-live="polite">
           <div className="gate-bar-row">
-            <span className="gate-status-heading">
+            <span className="gate-status-heading gate-idle-text">
+              <span className="gate-status-dot gate-status-dot-idle" aria-hidden="true" />
               Paste a request to evaluate readiness before quoting.
             </span>
           </div>
@@ -40,6 +42,10 @@ export function GateBar({ brief, onSelectBlocker }: GateBarProps) {
       <div className="gate-bar-inner" aria-live="polite">
         <div className="gate-bar-row">
           <div className="gate-status-heading">
+            <span
+              className={`gate-status-dot ${ready ? 'gate-status-dot-ready' : 'gate-status-dot-blocked'}`}
+              aria-hidden="true"
+            />
             <span className={`chip ${ready ? 'chip-confirmed' : 'chip-missing'}`}>
               <span aria-hidden="true">{ready ? '✓' : '!'}</span> {ready ? 'READY' : 'BLOCKED'}
             </span>
@@ -64,4 +70,4 @@ export function GateBar({ brief, onSelectBlocker }: GateBarProps) {
       </div>
     </div>
   );
-}
+});

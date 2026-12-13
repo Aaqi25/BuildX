@@ -82,7 +82,7 @@ export function LexiconSettings({ enabledPackIds, customWords, onApply }: Lexico
         <h2 id="lexicon-heading" className="panel-title">
           Word packs and custom words
         </h2>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={handleApply}>
+        <button type="button" className="btn btn-commit btn-sm" onClick={handleApply}>
           Apply word packs
         </button>
       </div>
@@ -128,7 +128,7 @@ export function LexiconSettings({ enabledPackIds, customWords, onApply }: Lexico
                 <span className="field-label-sm">{word.phrases.join(', ')}</span>
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
+                  className="btn btn-danger-ghost btn-sm"
                   onClick={() => setWords((prev) => prev.filter((item) => item.id !== word.id))}
                 >
                   Remove
@@ -188,7 +188,7 @@ export function LexiconSettings({ enabledPackIds, customWords, onApply }: Lexico
             </option>
           ))}
         </select>
-        <button type="submit" className="btn btn-secondary btn-sm">
+        <button type="submit" className="btn btn-inspect-soft btn-sm">
           Add custom word
         </button>
       </form>

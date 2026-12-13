@@ -58,7 +58,7 @@ export function ItemCard({
   return (
     <article
       ref={cardRef}
-      className={`item-card${isActive ? ' item-card-active' : ''}`}
+      className={`item-card item-card-${item.kind}${isActive ? ' item-card-active' : ''}`}
       aria-label={`${badge.label}: ${item.label}`}
     >
       <div className="item-card-header">
@@ -83,7 +83,7 @@ export function ItemCard({
           {hasSourceSpan && onShowInMessage ? (
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-inspect-soft btn-sm"
               onClick={() => onShowInMessage(item.id)}
             >
               Show in message
@@ -91,7 +91,7 @@ export function ItemCard({
           ) : null}
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-danger-ghost btn-sm"
             onClick={() => onDeleteItem(item.id)}
             aria-label={`Delete ${item.label}`}
           >
@@ -118,7 +118,7 @@ export function ItemCard({
           <input
             id={`reason-${item.id}`}
             type="text"
-            className="input-control"
+            className="inline-input-quiet"
             value={item.reason ?? ''}
             onChange={(e) => onUpdateItem(item.id, { reason: e.target.value })}
           />
@@ -169,7 +169,7 @@ export function ItemCard({
           </label>
           <textarea
             id={`question-${item.id}`}
-            className="input-control input-textarea-sm"
+            className="inline-input-quiet input-textarea-sm"
             rows={2}
             value={item.question ?? ''}
             onChange={(e) => onUpdateItem(item.id, { question: e.target.value })}

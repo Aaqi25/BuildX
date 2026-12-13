@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import type { Item, Kind } from '../engine/types';
 
 export interface HighlighterProps {
@@ -109,7 +109,7 @@ function buildSegments(raw: string, items: Item[]): RenderChunk[] {
   return chunks;
 }
 
-export function Highlighter({
+export const Highlighter = memo(function Highlighter({
   raw,
   items,
   activeItemId,
@@ -130,7 +130,7 @@ export function Highlighter({
     }
   }, [activeItemId, focusRequestTick]);
 
-  const chunks = buildSegments(raw, items);
+  const chunks = useMemo(() => buildSegments(raw, items), [raw, items]);
 
   return (
     <section className="panel" aria-labelledby="proven-text-heading">
@@ -176,4 +176,4 @@ export function Highlighter({
       </div>
     </section>
   );
-}
+});

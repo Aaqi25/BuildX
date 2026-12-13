@@ -26,6 +26,7 @@ describe('QuoteTrail Full UI Integration (Phases 5–9)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));
 
+    fireEvent.click(screen.getByRole('tab', { name: /^Snapshot/i }));
     const preview = screen.getByTestId('snapshot-preview') as HTMLTextAreaElement;
     expect(preview.value.trim().endsWith(SNAPSHOT_CLOSING)).toBe(true);
 
@@ -61,15 +62,11 @@ describe('QuoteTrail Full UI Integration (Phases 5–9)', () => {
     expect(results.textContent?.toLowerCase()).not.toMatch(/out of scope|extra charge|\$/);
   });
 
-  it('manages projects, JSON import, theme toggle, and Clear all data confirmation dialog', async () => {
+  it('manages projects, JSON import, and Clear all data confirmation dialog', async () => {
     render(<App />);
 
-    // Theme toggle cycles system -> light -> dark -> system
-    const themeBtn = screen.getByRole('button', { name: /Theme: system/i });
-    fireEvent.click(themeBtn);
-    expect(document.documentElement.dataset.theme).toBe('light');
-    fireEvent.click(screen.getByRole('button', { name: /Theme: light/i }));
-    expect(document.documentElement.dataset.theme).toBe('dark');
+    // Theme option is removed; app stays dark-only
+    expect(screen.queryByRole('button', { name: /Theme:/i })).not.toBeInTheDocument();
 
     // Open Projects drawer and create a project
     fireEvent.click(screen.getByRole('button', { name: /Projects \(0\)/i }));
@@ -118,13 +115,11 @@ describe('QuoteTrail Full UI Integration (Phases 5–9)', () => {
     expect(screen.getByRole('button', { name: /Projects \(0\)/i })).toBeInTheDocument();
   });
 
-  it('shows AI consent notice when toggled on and hides voice button with note when unsupported', () => {
+  it('shows AI consent notice when toggled on and omits voice input controls', () => {
     render(<App />);
 
-    // Voice unavailable note reveals on focus
-    const voiceTrigger = screen.getByText('Voice unavailable');
-    fireEvent.focus(voiceTrigger);
-    expect(screen.getByRole('tooltip')).toHaveTextContent(/Chrome and Edge/i);
+    expect(screen.queryByRole('button', { name: /Voice input/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Voice unavailable')).not.toBeInTheDocument();
 
     // AI enhancer is OFF by default; turning on requires consent before key inputs appear
     const aiCheckbox = screen.getByRole('checkbox', { name: 'AI enhancer' });

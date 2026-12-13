@@ -196,3 +196,20 @@ Extended QuoteTrail V2 without changing the core rule: every brief line is a ver
 - `npm run typecheck`: exited 0 (`tsc --noEmit`).
 - `npm test`: exited 0 (`Test Files 28 passed (28)`, `Tests 110 passed (110)`, 0 skipped).
 - `npm run build`: exited 0 (`tsc -b && vite build`, 82 modules transformed; emitted `dist/index.html`, `dist/assets/index-BUCXkU0l.css`, `dist/assets/index-CJtBELOs.js`).
+
+---
+
+## Design pass — iOS-style glass theme
+
+### Summary
+Restyled the whole app as an iOS-style frosted-glass interface using only `#4C0000`, `#AD0000`, and white, without changing features, copy, invariants, or test expectations.
+
+### Files Created / Updated
+- `public/fonts/figtree-latin.woff2`, `public/fonts/figtree-latin-ext.woff2` — Self-hosted Figtree variable font (no external requests); `public/fonts/OFL.txt` keeps the SIL Open Font License.
+- `vite.config.ts` — Ignored `public/` in the dev file watcher so OneDrive file locks cannot crash Vite while fonts are written.
+- `src/styles/tokens.css` — New maroon-and-white glass token system, `@font-face` declarations, dark default and light glass variants, neutral shadows, larger iOS radii, and the ambient background gradient.
+- `src/styles/app.css` — Borderless glass surfaces (`--border` is transparent), frosted chrome, panels, tabs, inputs, buttons, chips, quote blocks, message bubbles, drawer, toast, and scrollbars; native option colors; glass entrances, press/hover feedback, disclosure chevrons, iOS switch, bottom-sheet drawer, and reduced-motion handling.
+- `src/ui/PasteBox.tsx` — Replaced the microphone emoji with an inline line icon; the AI enhancer now renders as an iOS switch.
+- `index.html` — Added `font-src 'self'`, the font preload, `theme-color`, and a dark-first `color-scheme`.
+- `README.md`, `DECISIONS.md`, `CHANGELOG.md`, `changes.md` — Documented the palette, font, border strategy, native-dropdown constraint, and motion rules.
+

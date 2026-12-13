@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { TOP5_EMPTY_MESSAGE, formatTop5 } from '../engine/top5';
 import type { Brief } from '../engine/types';
 import { CopyButton } from './CopyButton';
@@ -11,7 +11,7 @@ export interface Top5Props {
 /**
  * Editable Top-5 client message panel (Section 5 F8 & Section 7.5).
  */
-export function Top5({ brief, onCopyText }: Top5Props) {
+export const Top5 = memo(function Top5({ brief, onCopyText }: Top5Props) {
   const result = brief ? formatTop5(brief) : null;
   const generatedText = result ? result.text : '';
   const hasQuestions = Boolean(result && result.items.length > 0);
@@ -53,7 +53,7 @@ export function Top5({ brief, onCopyText }: Top5Props) {
           ) : null}
           <CopyButton
             label="Copy Top-5"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-copy btn-sm"
             disabled={!hasQuestions}
             onCopy={() => onCopyText(editedText, 'Top-5 message')}
           />
@@ -81,4 +81,4 @@ export function Top5({ brief, onCopyText }: Top5Props) {
       )}
     </section>
   );
-}
+});

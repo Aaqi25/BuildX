@@ -1,7 +1,23 @@
 export type SpeechState = 'idle' | 'listening' | 'unsupported' | 'error';
 
 export const SPEECH_UNSUPPORTED_NOTE =
-  'Voice input is not supported in this browser (available in Chrome and Edge).';
+  'Voice input is not supported in this browser (available in Chrome and Edge). You can also press Win + H on Windows to dictate into the box.';
+
+export function formatSpeechError(errorCode: string, fallbackMessage?: string): string {
+  switch (errorCode) {
+    case 'not-allowed':
+      return 'Microphone access was blocked. Allow microphone permission in Chrome or Edge, or use Win + H dictation.';
+    case 'service-not-allowed':
+    case 'network':
+      return 'Live browser speech service is unavailable in this window. Open this URL in Google Chrome or Microsoft Edge, or press Win + H on Windows to dictate.';
+    case 'audio-capture':
+      return 'No working microphone was detected.';
+    case 'no-speech':
+      return 'No speech was detected. Check your microphone and try speaking again.';
+    default:
+      return fallbackMessage || errorCode || 'Voice recognition error.';
+  }
+}
 
 export interface SpeechRecognitionAlternativeLike {
   readonly transcript: string;
@@ -166,7 +182,7 @@ export function createSpeechController(options: SpeechControllerOptions): Speech
       };
 
       instance.onerror = (event: SpeechRecognitionErrorEventLike) => {
-        const message = event.message || event.error || 'Voice recognition error.';
+        const message = formatSpeechError(event.error, event.message);
         setState('error');
         options.onError?.(message);
       };
@@ -182,8 +198,8 @@ export function createSpeechController(options: SpeechControllerOptions): Speech
       };
 
       recognition = instance;
-      instance.start();
       setState('listening');
+      instance.start();
       return true;
     } catch (error) {
       recognition = null;

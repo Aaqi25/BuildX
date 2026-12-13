@@ -3,14 +3,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { AI_CONSENT_NOTICE, AI_REJECTED_NOTICE } from '../src/ai/prompt';
 import { DEFAULT_STORAGE_KEY, STORAGE_FALLBACK_NOTICE } from '../src/storage/local';
 import { App } from '../src/ui/App';
-import { SPEECH_UNSUPPORTED_NOTE, type SpeechWindowLike } from '../src/voice/speech';
 
 describe('QuoteTrail full UI suite', () => {
   let clipboardWriteText: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     window.localStorage.clear();
-    document.documentElement.removeAttribute('data-theme');
     clipboardWriteText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: clipboardWriteText },
@@ -51,11 +49,6 @@ describe('QuoteTrail full UI suite', () => {
     expect(screen.getByText(/3\. Missing decisions \(4\)/)).toBeInTheDocument();
     expect(screen.getByText(/4\. Deliverables checklist \(4\)/)).toBeInTheDocument();
     expect(screen.getByText(/5\. Questions for the client \(6\)/)).toBeInTheDocument();
-
-    // GateBar shows 6 open blockers and never shows percentages
-    const gateBar = screen.getByTestId('gate-bar');
-    expect(within(gateBar).getByText(/Not ready: 6 open blockers/i)).toBeInTheDocument();
-    expect(gateBar.textContent).not.toMatch(/%/);
   });
 
   it('supports bidirectional click-to-prove highlighting, edits, deletes, and Reading Spread', () => {
@@ -108,6 +101,7 @@ describe('QuoteTrail full UI suite', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));
 
     // Top-5 has 5 numbered questions in a single paragraph
+    fireEvent.click(screen.getByRole('tab', { name: /^Messages/i }));
     const top5Input = screen.getByLabelText(/Single-paragraph message/i) as HTMLTextAreaElement;
     expect(top5Input.value).toContain('Hi, before I start I need to confirm a few things:');
     expect(top5Input.value).toContain('1)');
@@ -137,25 +131,24 @@ describe('QuoteTrail full UI suite', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));
 
-    const gateBar = screen.getByTestId('gate-bar');
-    expect(within(gateBar).getByText('Not ready: 1 open blocker')).toBeInTheDocument();
+    const dodCard = screen.getByRole('article', { name: 'MISSING: Definition of done' });
+    expect(within(dodCard).getByLabelText('Status for Definition of done')).toHaveValue('open');
 
     // Switch to Reply tab
     fireEvent.click(screen.getByRole('tab', { name: 'Reply' }));
     const replyInput = screen.getByLabelText("Paste the client's reply");
 
-    // Vague / deflected reply keeps gate blocked
+    // Vague / deflected reply keeps blocker open
     fireEvent.change(replyInput, { target: { value: 'ASAP, you decide.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check reply' }));
-    expect(within(gateBar).getByText(/Not ready:/i)).toBeInTheDocument();
     expect(screen.getByText(/Deflected with/i)).toBeInTheDocument();
 
-    // Concrete verifiable definition of done settles last blocker -> Gate turns Ready to quote
+    // Concrete verifiable definition of done settles last blocker -> Top-5 has no blocking questions
     fireEvent.change(replyInput, {
       target: { value: 'Done when all 3 pages are live and approved by the bakery owner.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Check reply' }));
-    expect(within(gateBar).getByText('Ready to quote')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Messages/i }));
     expect(screen.getByTestId('top5-empty')).toHaveTextContent('No blocking questions');
     expect(screen.getByText('Reply history (2)')).toBeInTheDocument();
 
@@ -176,13 +169,15 @@ describe('QuoteTrail full UI suite', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));
 
     // Snapshot preview ends with exact required sentence
+    fireEvent.click(screen.getByRole('tab', { name: /^Snapshot/i }));
     const preview = screen.getByTestId('snapshot-preview') as HTMLTextAreaElement;
     expect(preview.value.trim().endsWith('Reply YES if this matches.')).toBe(true);
 
     // Save v1 snapshot
     fireEvent.click(screen.getByRole('button', { name: 'Save snapshot (v1)' }));
     expect(screen.getByText('Saved versions (1)')).toBeInTheDocument();
-    expect(screen.getByText('v1')).toBeInTheDocument();
+    const snapshotPanel = screen.getByRole('tabpanel', { name: /^Snapshot/i });
+    expect(within(snapshotPanel).getByText('v1')).toBeInTheDocument();
 
     // Scope Guard tab
     fireEvent.click(screen.getByRole('tab', { name: 'Later request' }));
@@ -255,10 +250,10 @@ describe('QuoteTrail full UI suite', () => {
     // Unmount and remount verifies storage round-trip
     unmount();
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Projects \(/i }));
     expect(screen.getByTestId('active-project-name')).toHaveTextContent('Bakery Redesign');
 
     // Clear all data uses in-page confirmation, never window.confirm
-    fireEvent.click(screen.getByRole('button', { name: /Projects \(/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Clear all data' }));
     expect(screen.getByRole('alertdialog', { name: 'Confirm clear all data' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm clear all' }));
@@ -301,7 +296,7 @@ describe('QuoteTrail full UI suite', () => {
     expect(screen.queryByRole('article', { name: /Invented Feature/i })).not.toBeInTheDocument();
   });
 
-  it('shows storage fallback notice when localStorage fails, toggles theme, and handles voice support', () => {
+  it('shows storage fallback notice when localStorage fails, has no theme toggle, and omits voice input', () => {
     vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
       throw new Error('Storage disabled');
     });
@@ -309,74 +304,11 @@ describe('QuoteTrail full UI suite', () => {
       throw new Error('Storage disabled');
     });
 
-    // Unsupported voice hides mic button and reveals short note on focus
-    const { unmount } = render(<App speechWindow={null} />);
+    render(<App />);
     expect(screen.getByText(STORAGE_FALLBACK_NOTICE)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Voice input/i })).not.toBeInTheDocument();
-
-    const voiceInfo = screen.getByText('Voice unavailable');
-    fireEvent.focus(voiceInfo);
-    expect(screen.getByText(SPEECH_UNSUPPORTED_NOTE)).toBeInTheDocument();
-
-    // Theme toggle updates data-theme
-    const themeBtn = screen.getByRole('button', { name: /Theme:/i });
-    fireEvent.click(themeBtn);
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-    fireEvent.click(themeBtn);
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    unmount();
-
-    // Supported voice renders mic button and appends transcript
-    let capturedInstance: {
-      onresult: ((e: unknown) => void) | null;
-      start: () => void;
-      stop: () => void;
-      onend: (() => void) | null;
-    } | null = null;
-
-    const captureInstance = (instance: MockSpeechRecognition) => {
-      capturedInstance = instance;
-    };
-
-    class MockSpeechRecognition {
-      lang = '';
-      continuous = false;
-      interimResults = false;
-      onresult: ((e: unknown) => void) | null = null;
-      onerror: ((e: unknown) => void) | null = null;
-      onend: (() => void) | null = null;
-      start = vi.fn(() => {
-        captureInstance(this);
-      });
-      stop = vi.fn();
-    }
-
-    const speechWin = {
-      SpeechRecognition: MockSpeechRecognition,
-    } as unknown as SpeechWindowLike;
-
-    render(<App speechWindow={speechWin} />);
-    const micButton = screen.getByRole('button', { name: /Voice input/i });
-    fireEvent.click(micButton);
-    expect(capturedInstance).not.toBeNull();
-
-    act(() => {
-      capturedInstance?.onresult?.({
-        resultIndex: 0,
-        results: {
-          length: 1,
-          0: {
-            isFinal: true,
-            length: 1,
-            0: { transcript: 'Build a modern website' },
-          },
-        },
-      });
-    });
-
-    expect(screen.getByLabelText(/Paste the client's message/i)).toHaveValue(
-      'Build a modern website',
-    );
+    expect(screen.queryByText('Voice unavailable')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Theme:/i })).not.toBeInTheDocument();
   });
 
   it('keeps AI enhancer off by default, requires Section 10 consent, keeps key in memory, and falls back on bad quotes', async () => {

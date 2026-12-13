@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   SCOPE_GUARD_HEADING,
   SCOPE_GUARD_LABEL,
@@ -21,7 +21,7 @@ export interface ScopeGuardProps {
  * Labels results "Not covered by any confirmed line" ("suggestions") and flags count differences
  * as "differs from confirmed line", with zero cost, time, or out-of-scope wording.
  */
-export function ScopeGuard({ brief, onCopyText }: ScopeGuardProps) {
+export const ScopeGuard = memo(function ScopeGuard({ brief, onCopyText }: ScopeGuardProps) {
   const [laterText, setLaterText] = useState('');
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [result, setResult] = useState<ScopeGuardResult | null>(null);
@@ -97,10 +97,10 @@ export function ScopeGuard({ brief, onCopyText }: ScopeGuardProps) {
       ) : null}
 
       <div className="button-row">
-        <button type="button" className="btn btn-primary" onClick={handleCheckScope}>
+        <button type="button" className="btn btn-inspect" onClick={handleCheckScope}>
           Check later request
         </button>
-        <button type="button" className="btn btn-secondary" onClick={handleClear}>
+        <button type="button" className="btn btn-danger-subtle" onClick={handleClear}>
           Clear
         </button>
       </div>
@@ -226,4 +226,4 @@ export function ScopeGuard({ brief, onCopyText }: ScopeGuardProps) {
       ) : null}
     </section>
   );
-}
+});

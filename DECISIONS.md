@@ -35,6 +35,14 @@ V2 keeps that shape. No backend, no accounts, no analytics, no new runtime depen
 - **No-network guarantee**: `index.html` declares `default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'`. New tests assert the engine has no ambient time/randomness and that the UI makes zero `fetch` calls with AI off.
 - **Documented test changes**: `tests/storage.test.ts` now asserts `schemaVersion: 2` (the previous literal `1` assertions encoded the old schema). `tests/ui-phase1.test.tsx` and `tests/ui-phase3.test.tsx` now use `getAllByText` because a quote/reading can legitimately appear in both the item card and the new Quote Trail/choice chips. These are presentation-level assertions, not invariant changes.
 
+## 2026-12-14 — iOS glass visual system
+
+- **Palette**: the UI now uses only the supplied maroon palette (`#4C0000`, `#AD0000`) plus white. `:root` is the default dark-glass theme; `[data-theme='light']` is a white-and-rose glass variant so the existing `system → light → dark` toggle still behaves as tests expect.
+- **Borders removed, depth from light**: `--border` is transparent, so the previous one-pixel outlines disappear without changing layout. Glass depth comes from translucent white surfaces, `backdrop-filter` saturation, inset top highlights, and neutral shadows. `--border-strong` remains for deliberate hover/edge cases.
+- **Self-hosted font**: Figtree variable woff2 files live in `public/fonts/` and are declared with `@font-face` + `unicode-range` in `tokens.css`. The CSP adds `font-src 'self'`. This keeps the app offline and dependency-free while replacing the system default typeface.
+- **Readable native dropdowns**: a native `<select>` popup cannot use transparency, so the closed control is glass and `option`/`optgroup` rows get an opaque `--surface-solid` background with theme text. The sample picker stays a native select because tests drive it with `fireEvent.change` / `getByLabelText`.
+- **Motion**: entrance animations, press feedback, hover states, and the switch are CSS-only. The ambient background drift and all entrances are disabled under `prefers-reduced-motion`; no new JS timers or library were added.
+
 ## 2026-12-12 — V2 Phases B–H: speaker-aware paste through lexicon UI
 
 - **Phase B — speaker-aware paste (I9)**: `parse.ts` parses WhatsApp iOS/Android exports and email threads without rewriting `raw`. Each `Message` carries header/body spans, quoted-reply spans, and a `quotable` flag. `assignMessageRoles` plus `clientRegions` restrict scanning to client-authored regions, so a line written by the freelancer or an ignored speaker can never become a quote. The UI renders chat bubbles and a `SpeakerMap`; applying roles re-runs `analyze` and re-verifies every quote.

@@ -8,6 +8,40 @@ export interface AiProviderConfig {
   endpoint?: string;
   model?: string;
   timeoutMs?: number;
+  proxyUrl?: string;
+}
+
+/**
+ * Normalizes a backend host or URL env value into an origin/base URL without a trailing slash.
+ */
+export function resolveApiBaseUrl(rawValue?: string): string {
+  const trimmed = (rawValue ?? '').trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return '';
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  const isLocalHost =
+    trimmed.startsWith('localhost') ||
+    trimmed.startsWith('127.0.0.1') ||
+    trimmed.startsWith('[::1]');
+  return `${isLocalHost ? 'http' : 'https'}://${trimmed}`;
+}
+
+/**
+ * Resolves the optional Render backend AI proxy URL when configured via Vite env or Render host.
+ */
+export function resolveAiProxyUrl(): string | undefined {
+  const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
+  const base = resolveApiBaseUrl(env?.VITE_API_BASE_URL || env?.VITE_API_HOST);
+  if (base) {
+    return `${base}/api/ai/enhance`;
+  }
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.onrender.com')) {
+    return '/api/ai/enhance';
+  }
+  return undefined;
 }
 
 export interface AiCompletionRequest {
@@ -117,11 +151,44 @@ export function createAiProvider(
       }
 
       const fetchFn: FetchLike = fetchImpl ?? fetch;
-      const endpoint = resolveEndpoint(config);
+      const proxyUrl = config.proxyUrl?.trim();
+      const endpoint = proxyUrl ? '' : resolveEndpoint(config);
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
 
       try {
+        if (proxyUrl) {
+          if (kind === 'custom' && !config.endpoint?.trim()) {
+            throw new Error('Custom AI provider requires an endpoint URL.');
+          }
+          const proxyResponse = await fetchFn(proxyUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              kind,
+              apiKey,
+              endpoint: config.endpoint?.trim() || undefined,
+              model: config.model?.trim() || undefined,
+              systemPrompt: request.systemPrompt,
+              userPrompt: request.userPrompt,
+            }),
+            signal: controller.signal,
+          });
+
+          if (!proxyResponse.ok) {
+            throw new Error(`AI provider request failed with status ${proxyResponse.status}.`);
+          }
+
+          const proxyJson: unknown = await proxyResponse.json();
+          const extracted = extractGenericText(proxyJson);
+          if (extracted === null) {
+            throw new Error('AI provider response did not contain completion text.');
+          }
+          return extracted;
+        }
+
         let headers: Record<string, string>;
         let body: string;
 

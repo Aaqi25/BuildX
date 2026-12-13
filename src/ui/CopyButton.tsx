@@ -12,7 +12,7 @@ export interface CopyButtonProps {
  */
 export function CopyButton({
   label,
-  className = 'btn btn-secondary btn-sm',
+  className = 'btn btn-copy btn-sm',
   disabled = false,
   onCopy,
 }: CopyButtonProps) {
@@ -40,7 +40,12 @@ export function CopyButton({
   }
 
   return (
-    <button type="button" className={className} disabled={disabled} onClick={handleClick}>
+    <button
+      type="button"
+      className={`${className}${copied ? ' btn-copied' : ''}`}
+      disabled={disabled}
+      onClick={handleClick}
+    >
       {copied ? 'Copied' : label}
     </button>
   );

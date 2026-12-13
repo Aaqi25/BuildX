@@ -26,7 +26,7 @@ describe('zero network with AI off (I5)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));
 
-    expect(screen.getByRole('region', { name: 'Ready-to-quote gate' })).toBeInTheDocument();
+    expect(screen.getByText(/1\. Confirmed requirements \(1\)/)).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(openSpy).not.toHaveBeenCalled();
   });

@@ -86,10 +86,10 @@ export function ReplyCheck({ brief, onApplyReply, onOverrideStatus }: ReplyCheck
       ) : null}
 
       <div className="button-row">
-        <button type="button" className="btn btn-primary" onClick={handleCheckReply}>
+        <button type="button" className="btn btn-inspect" onClick={handleCheckReply}>
           Check reply
         </button>
-        <button type="button" className="btn btn-secondary" onClick={handleClear}>
+        <button type="button" className="btn btn-danger-subtle" onClick={handleClear}>
           Clear
         </button>
       </div>

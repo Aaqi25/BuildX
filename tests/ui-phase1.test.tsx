@@ -71,6 +71,20 @@ describe('QuoteTrail Phase 1 UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add deliverable' }));
     expect(screen.getByText(/4\. Deliverables checklist \(5\)/)).toBeInTheDocument();
 
+    // Copy questions section copies only the numbered questions
+    const questionsSection = screen
+      .getByRole('button', { name: /5\. Questions for the client/i })
+      .closest('.brief-section') as HTMLElement;
+    fireEvent.click(within(questionsSection).getByRole('button', { name: 'Copy section' }));
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const copiedQuestions = writeText.mock.calls[0]?.[0] as string;
+    expect(copiedQuestions).not.toContain('5. Questions for the client');
+    expect(copiedQuestions).not.toContain('[QUESTION]');
+    expect(copiedQuestions).not.toContain('(added by you)');
+    expect(copiedQuestions).toMatch(/^1\. /);
+    expect(copiedQuestions).toContain('7. Do you already have a domain and hosting account?');
+    writeText.mockClear();
+
     // Copy whole brief triggers clipboard & toast announcement
     fireEvent.click(screen.getByRole('button', { name: 'Copy whole brief' }));
     expect(writeText).toHaveBeenCalledTimes(1);

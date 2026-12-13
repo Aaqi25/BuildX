@@ -20,6 +20,7 @@ export interface ProjectListProps {
   onImportProjectJson: (jsonText: string) => void;
   onClearAll: () => void;
   onNotify: (message: string) => void;
+  onClose?: () => void;
 }
 
 function readFileText(file: File): Promise<string> {
@@ -45,6 +46,7 @@ export function ProjectList({
   onImportProjectJson,
   onClearAll,
   onNotify,
+  onClose,
 }: ProjectListProps) {
   const [newProjectName, setNewProjectName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -128,10 +130,29 @@ export function ProjectList({
 
   return (
     <section className="panel" aria-labelledby="projects-heading">
-      <div className="panel-header">
-        <h2 id="projects-heading" className="panel-title">
-          Projects, Export &amp; Data
-        </h2>
+      {onClose ? (
+        <div className="drawer-top-bar">
+          <h2 id="projects-heading" className="drawer-title">
+            Projects, Export &amp; Data
+          </h2>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onClose}
+            aria-label="Close projects drawer"
+          >
+            Close
+          </button>
+        </div>
+      ) : (
+        <div className="panel-header">
+          <h2 id="projects-heading" className="panel-title">
+            Projects, Export &amp; Data
+          </h2>
+        </div>
+      )}
+
+      <div className="panel-header" style={{ marginTop: onClose ? '12px' : 0 }}>
         <div className="item-card-actions">
           <button
             type="button"
@@ -230,7 +251,9 @@ export function ProjectList({
                     ) : (
                       <>
                         <div className="item-card-title-group">
-                          <strong>{project.name}</strong>
+                          <strong data-testid={isActive ? 'active-project-name' : undefined}>
+                            {project.name}
+                          </strong>
                           {isActive ? (
                             <span className="chip chip-confirmed">
                               <span aria-hidden="true">✓</span> Active
@@ -256,7 +279,7 @@ export function ProjectList({
                           </button>
                           <button
                             type="button"
-                            className="btn btn-ghost btn-sm"
+                            className="btn btn-danger-ghost btn-sm"
                             onClick={() => onDeleteProject(project.id)}
                             aria-label={`Delete project ${project.name}`}
                           >

@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import type { Item, Message, Role } from '../engine/types';
 
 export interface MessageThreadProps {
@@ -44,13 +45,42 @@ function spansForMessage(message: Message, items: Item[]): Span[] {
   return spans.sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
 }
 
-export function MessageThread({
+export const MessageThread = memo(function MessageThread({
   raw,
   messages,
   items,
   activeItemId,
   onSelectItem,
 }: MessageThreadProps) {
+  const messageEntries = useMemo(() => {
+    return messages.map((message) => {
+      const spans = spansForMessage(message, items);
+      const bodyStart = message.bodySpan[0];
+      const bodyEnd = message.bodySpan[1];
+      const chunks: Array<{ key: string; text: string; span?: Span }> = [];
+      let cursor = bodyStart;
+      for (const span of spans) {
+        if (span.start < cursor) continue;
+        if (span.start > cursor) {
+          chunks.push({
+            key: `t-${cursor}-${span.start}`,
+            text: raw.slice(cursor, span.start),
+          });
+        }
+        chunks.push({
+          key: `h-${span.start}-${span.end}`,
+          text: raw.slice(span.start, span.end),
+          span,
+        });
+        cursor = span.end;
+      }
+      if (cursor < bodyEnd) {
+        chunks.push({ key: `t-${cursor}-${bodyEnd}`, text: raw.slice(cursor, bodyEnd) });
+      }
+      return { message, chunks };
+    });
+  }, [items, messages, raw]);
+
   if (messages.length === 0) {
     return null;
   }
@@ -64,31 +94,7 @@ export function MessageThread({
         <span className="field-label-sm">Click a highlight to jump to its brief item</span>
       </div>
       <ol className="message-list">
-        {messages.map((message) => {
-          const spans = spansForMessage(message, items);
-          const bodyStart = message.bodySpan[0];
-          const bodyEnd = message.bodySpan[1];
-          const chunks: Array<{ key: string; text: string; span?: Span }> = [];
-          let cursor = bodyStart;
-          for (const span of spans) {
-            if (span.start < cursor) continue;
-            if (span.start > cursor) {
-              chunks.push({
-                key: `t-${cursor}-${span.start}`,
-                text: raw.slice(cursor, span.start),
-              });
-            }
-            chunks.push({
-              key: `h-${span.start}-${span.end}`,
-              text: raw.slice(span.start, span.end),
-              span,
-            });
-            cursor = span.end;
-          }
-          if (cursor < bodyEnd) {
-            chunks.push({ key: `t-${cursor}-${bodyEnd}`, text: raw.slice(cursor, bodyEnd) });
-          }
-
+        {messageEntries.map(({ message, chunks }) => {
           const roleLabel = ROLE_LABEL[message.role];
           return (
             <li
@@ -137,4 +143,4 @@ export function MessageThread({
       </ol>
     </section>
   );
-}
+});

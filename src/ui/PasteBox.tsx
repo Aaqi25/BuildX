@@ -1,14 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo } from 'react';
 import { AI_CONSENT_NOTICE } from '../ai/prompt';
 import type { AiProviderKind } from '../ai/providers';
-import {
-  SPEECH_UNSUPPORTED_NOTE,
-  appendTranscript,
-  createSpeechController,
-  type SpeechController,
-  type SpeechState,
-  type SpeechWindowLike,
-} from '../voice/speech';
 import { DEMO_SAMPLES } from './demoSamples';
 
 export const LONG_INPUT_THRESHOLD = 20000;
@@ -41,60 +33,22 @@ export interface PasteBoxProps {
   onGenerate: () => void;
   onClear: () => void;
   validationMessage: string | null;
-  speechWindow?: SpeechWindowLike | null;
   aiState?: AiControlsState;
   onAiStateChange?: (patch: Partial<AiControlsState>) => void;
   aiToggleRef?: React.RefObject<HTMLInputElement>;
 }
 
-export function PasteBox({
+export const PasteBox = memo(function PasteBox({
   value,
   onChange,
   onGenerate,
   onClear,
   validationMessage,
-  speechWindow,
   aiState,
   onAiStateChange,
   aiToggleRef,
 }: PasteBoxProps) {
   const isLongInput = value.length > LONG_INPUT_THRESHOLD;
-
-  const latestValueRef = useRef(value);
-  latestValueRef.current = value;
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-
-  const controllerRef = useRef<SpeechController | null>(null);
-  const [speechSupported, setSpeechSupported] = useState(false);
-  const [speechState, setSpeechState] = useState<SpeechState>('unsupported');
-  const [speechError, setSpeechError] = useState<string | null>(null);
-  const [showUnsupportedNote, setShowUnsupportedNote] = useState(false);
-
-  useEffect(() => {
-    const controller = createSpeechController({
-      windowObj: speechWindow,
-      onTranscript: (transcript, isFinal) => {
-        if (isFinal) {
-          onChangeRef.current(appendTranscript(latestValueRef.current, transcript));
-        }
-      },
-      onStateChange: (nextState) => {
-        setSpeechState(nextState);
-      },
-      onError: (msg) => {
-        setSpeechError(msg);
-      },
-    });
-    controllerRef.current = controller;
-    setSpeechSupported(controller.isSupported());
-    setSpeechState(controller.getState());
-
-    return () => {
-      controller.dispose();
-      controllerRef.current = null;
-    };
-  }, [speechWindow]);
 
   function handleSampleChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const sampleId = event.target.value;
@@ -106,19 +60,6 @@ export function PasteBox({
       onChange(found.text);
     }
     event.target.value = '';
-  }
-
-  function handleToggleVoice() {
-    const controller = controllerRef.current;
-    if (!controller) {
-      return;
-    }
-    setSpeechError(null);
-    if (speechState === 'listening') {
-      controller.stop();
-    } else {
-      controller.start();
-    }
   }
 
   const effectiveAi = aiState ?? DEFAULT_AI_CONTROLS_STATE;
@@ -152,15 +93,26 @@ export function PasteBox({
         </div>
       </div>
 
-      <label htmlFor="request-textarea" className="field-label">
-        Paste the client&apos;s message, email, or chat thread
-      </label>
+      <div className="field-label-row">
+        <label htmlFor="request-textarea" className="field-label">
+          Paste the client&apos;s message, email, or chat thread
+        </label>
+        <span className="kbd-hint" aria-hidden="true">
+          <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to generate
+        </span>
+      </div>
       <textarea
         id="request-textarea"
         className="request-textarea"
         rows={9}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !effectiveAi.busy) {
+            e.preventDefault();
+            onGenerate();
+          }
+        }}
         placeholder="e.g. Build a modern website quickly."
       />
 
@@ -177,62 +129,36 @@ export function PasteBox({
         </p>
       ) : null}
 
-      {speechError ? (
-        <p className="validation-message" role="status">
-          Voice input error: {speechError}
-        </p>
-      ) : null}
-
       <div className="button-row">
         <button
           type="button"
-          className="btn btn-primary"
+          className={`btn btn-primary${effectiveAi.busy ? ' btn-busy' : ''}`}
           onClick={onGenerate}
           disabled={effectiveAi.busy}
         >
+          <svg
+            aria-hidden="true"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7L12 3z" />
+          </svg>
           {effectiveAi.busy ? 'Generating…' : 'Generate brief'}
         </button>
-        <button type="button" className="btn btn-secondary" onClick={onClear}>
+        <button type="button" className="btn btn-danger-subtle" onClick={onClear}>
           Clear
         </button>
 
-        {speechSupported ? (
-          <button
-            type="button"
-            className={`btn btn-sm ${speechState === 'listening' ? 'btn-active-voice' : 'btn-secondary'}`}
-            aria-pressed={speechState === 'listening'}
-            onClick={handleToggleVoice}
-          >
-            <span aria-hidden="true">🎤</span>{' '}
-            {speechState === 'listening' ? 'Stop voice' : 'Voice input'}
-          </button>
-        ) : (
-          <div className="voice-unsupported-wrap">
-            <span
-              tabIndex={0}
-              className="voice-info-trigger"
-              aria-describedby="voice-unsupported-note"
-              onMouseEnter={() => setShowUnsupportedNote(true)}
-              onMouseLeave={() => setShowUnsupportedNote(false)}
-              onFocus={() => setShowUnsupportedNote(true)}
-              onBlur={() => setShowUnsupportedNote(false)}
-            >
-              Voice unavailable
-            </span>
-            {showUnsupportedNote ? (
-              <span
-                id="voice-unsupported-note"
-                role="tooltip"
-                className="voice-unsupported-tooltip"
-              >
-                {SPEECH_UNSUPPORTED_NOTE}
-              </span>
-            ) : null}
-          </div>
-        )}
-
         {onAiStateChange ? (
-          <label className="ai-toggle-label">
+          <label
+            className={`ai-toggle-label${effectiveAi.enabled ? ' ai-toggle-label-active' : ''}`}
+          >
             <input
               ref={aiToggleRef}
               type="checkbox"
@@ -278,7 +204,7 @@ export function PasteBox({
                 </label>
                 <select
                   id="ai-provider-select"
-                  className="input-control"
+                  className="select-control select-control-full"
                   value={effectiveAi.providerKind}
                   onChange={(e) =>
                     onAiStateChange({ providerKind: e.target.value as AiProviderKind })
@@ -343,4 +269,4 @@ export function PasteBox({
       ) : null}
     </section>
   );
-}
+});

@@ -67,7 +67,7 @@ export function SpeakerMap({ messages, roles, onChange, onApply, dirty }: Speake
         })}
       </ul>
       <div className="speaker-actions">
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onApply}>
+        <button type="button" className="btn btn-commit btn-sm" onClick={onApply}>
           Apply speaker roles
         </button>
         {dirty ? (

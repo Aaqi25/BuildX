@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { enhanceWithFallback } from '../ai/enhancer';
-import { createAiProvider, type FetchLike } from '../ai/providers';
+import { createAiProvider, resolveAiProxyUrl, type FetchLike } from '../ai/providers';
 import { systemClock, type Clock } from '../clock';
 import { analyze, mergeReanalysis, stableHash } from '../engine/analyze';
 import { loadLexicon } from '../engine/lexicon';
 import { parseMessages } from '../engine/parse';
 import { computePriority } from '../engine/rank';
+import { formatTop5 } from '../engine/top5';
 import type { Brief, Item, Role, Status } from '../engine/types';
 import { verifyBrief } from '../engine/verify';
 import { importProjectFromJson } from '../storage/export';
 import { createLocalStore, type StorageStatus } from '../storage/local';
-import type { ProjectRecord, ThemePreference } from '../storage/migrate';
-import type { SpeechWindowLike } from '../voice/speech';
+import type { ProjectRecord } from '../storage/migrate';
 import { BriefView } from './BriefView';
-import { GateBar } from './GateBar';
 import { Highlighter } from './Highlighter';
 import { LexiconSettings } from './LexiconSettings';
 import { MessageThread } from './MessageThread';
@@ -58,20 +57,7 @@ async function writeClipboardText(text: string): Promise<boolean> {
   return false;
 }
 
-function applyThemePreference(theme: ThemePreference): void {
-  if (typeof document === 'undefined') {
-    return;
-  }
-  const root = document.documentElement;
-  if (theme === 'system') {
-    delete root.dataset.theme;
-  } else {
-    root.dataset.theme = theme;
-  }
-}
-
 export interface AppProps {
-  speechWindow?: SpeechWindowLike | null;
   aiFetchImpl?: FetchLike;
   clock?: Clock;
 }
@@ -89,7 +75,7 @@ function defaultSpeakerRoles(
   return roles;
 }
 
-export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps = {}) {
+export function App({ aiFetchImpl, clock = systemClock }: AppProps = {}) {
   const store = useMemo(() => createLocalStore({ clock }), [clock]);
 
   const initialLoad = useMemo(() => store.load(), [store]);
@@ -97,7 +83,6 @@ export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps
   const [activeProjectId, setActiveProjectId] = useState<string | null>(
     () => initialLoad.state.activeProjectId,
   );
-  const [theme, setTheme] = useState<ThemePreference>(() => initialLoad.state.theme ?? 'system');
 
   const [brief, setBrief] = useState<Brief | null>(() => {
     const active = initialLoad.state.projects.find(
@@ -120,6 +105,7 @@ export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps
   const [highlightFocusTick, setHighlightFocusTick] = useState(0);
   const [itemFocusTick, setItemFocusTick] = useState(0);
   const [leftTab, setLeftTab] = useState<'request' | 'reply' | 'later'>('request');
+  const [rightTab, setRightTab] = useState<'brief' | 'messages' | 'snapshot' | 'lexicon'>('brief');
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [aiState, setAiState] = useState<AiControlsState>(DEFAULT_AI_CONTROLS_STATE);
   const [speakerRoles, setSpeakerRoles] = useState<Record<string, Role>>({});
@@ -128,16 +114,25 @@ export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps
   const aiToggleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    applyThemePreference(theme);
-  }, [theme]);
-
-  useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!projectsOpen) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProjectsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [projectsOpen]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -238,6 +233,7 @@ export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps
           apiKey: aiState.apiKey,
           endpoint: aiState.endpoint,
           model: aiState.model,
+          proxyUrl: aiFetchImpl ? undefined : resolveAiProxyUrl(),
         },
         aiFetchImpl,
       );
@@ -325,6 +321,7 @@ export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps
   }, []);
 
   const handleSelectHighlightItem = useCallback((itemId: string) => {
+    setRightTab('brief');
     setActiveItemId(itemId);
     setItemFocusTick((t) => t + 1);
   }, []);
@@ -573,78 +570,90 @@ export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps
     showToast('Cleared all local data');
   }, [showToast, store, syncFromStore]);
 
-  const handleThemeCycle = useCallback(() => {
-    const next: ThemePreference =
-      theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
-    setTheme(next);
-    const res = store.setTheme(next);
-    setStorageStatus(res.status);
-  }, [store, theme]);
-
-  const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
+  const briefBadgeCount = brief ? brief.items.length : 0;
+  const messagesBadgeCount = brief ? formatTop5(brief).items.length : 0;
+  const snapshotCount = brief ? brief.snapshots.length : 0;
+  const lexiconPackCount = brief ? (brief.enabledPackIds ?? ['core-web']).length : 0;
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="app-brand">
-          <h1 className="app-logo">QuoteTrail</h1>
-          <span className="app-tagline">
-            Turn vague client requests into verified draft briefs.
-          </span>
-          {activeProject ? (
-            <span
-              className="app-project-badge"
-              data-testid="active-project-name"
-              title="Active project"
-            >
-              {activeProject.name}
-            </span>
-          ) : null}
-        </div>
+    <>
+      <div className="ambient-bg" aria-hidden="true">
+        <div className="ambient-orb ambient-orb-1" />
+        <div className="ambient-orb ambient-orb-2" />
+        <div className="ambient-orb ambient-orb-3" />
+        <div className="ambient-beam" />
+      </div>
+      <div className="app-shell">
+        <div className="top-chrome">
+          <header className="app-header">
+            <div className="app-header-inner">
+              <div className="app-brand">
+                <h1 className="app-logo">QuoteTrail</h1>
+              </div>
 
-        <div className="header-actions">
-          <Toast message={toastMessage} />
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            aria-expanded={projectsOpen}
-            onClick={() => setProjectsOpen((prev) => !prev)}
-          >
-            Projects ({projects.length})
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={handleThemeCycle}
-            aria-label={`Theme: ${theme}. Click to switch theme.`}
-          >
-            Theme: {theme}
-          </button>
-        </div>
-      </header>
+              <div className="header-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  aria-expanded={projectsOpen}
+                  onClick={() => setProjectsOpen((prev) => !prev)}
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  </svg>
+                  Projects ({projects.length})
+                </button>
+              </div>
+            </div>
+          </header>
 
-      {storageStatus.usingMemoryFallback && storageStatus.notice ? (
-        <div className="storage-notice" role="status">
-          {storageStatus.notice}
-        </div>
-      ) : null}
-
-      <GateBar brief={brief} onSelectBlocker={handleSelectHighlightItem} />
+        {storageStatus.usingMemoryFallback && storageStatus.notice ? (
+          <div className="storage-notice" role="status">
+            {storageStatus.notice}
+          </div>
+        ) : null}
+      </div>
 
       {projectsOpen ? (
-        <div className="drawer-container">
-          <ProjectList
-            projects={projects}
-            activeProjectId={activeProjectId}
-            currentBrief={brief}
-            onCreateProject={handleCreateProject}
-            onSelectProject={handleSelectProject}
-            onRenameProject={handleRenameProject}
-            onDeleteProject={handleDeleteProject}
-            onImportProjectJson={handleImportProjectJson}
-            onClearAll={handleClearAll}
-            onNotify={showToast}
-          />
+        <div
+          className="drawer-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setProjectsOpen(false);
+            }
+          }}
+        >
+          <div
+            className="drawer-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="projects-heading"
+          >
+            <ProjectList
+              projects={projects}
+              activeProjectId={activeProjectId}
+              currentBrief={brief}
+              onCreateProject={handleCreateProject}
+              onSelectProject={handleSelectProject}
+              onRenameProject={handleRenameProject}
+              onDeleteProject={handleDeleteProject}
+              onImportProjectJson={handleImportProjectJson}
+              onClearAll={handleClearAll}
+              onNotify={showToast}
+              onClose={() => setProjectsOpen(false)}
+            />
+          </div>
         </div>
       ) : null}
 
@@ -700,7 +709,6 @@ export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps
                   onGenerate={handleGenerate}
                   onClear={handleClear}
                   validationMessage={validationMessage}
-                  speechWindow={speechWindow}
                   aiState={aiState}
                   onAiStateChange={handleAiStateChange}
                   aiToggleRef={aiToggleRef}
@@ -765,44 +773,152 @@ export function App({ speechWindow, aiFetchImpl, clock = systemClock }: AppProps
           </div>
 
           <div className="workspace-col">
-            <BriefView
-              brief={brief}
-              activeItemId={activeItemId}
-              itemFocusTick={itemFocusTick}
-              onShowInMessage={handleShowInMessage}
-              onUpdateItem={handleUpdateItem}
-              onDeleteItem={handleDeleteItem}
-              onAddManualQuestion={handleAddManualQuestion}
-              onUpdateDeliverable={handleUpdateDeliverable}
-              onDeleteDeliverable={handleDeleteDeliverable}
-              onAddDeliverable={handleAddDeliverable}
-              onCopyText={handleCopyText}
-            />
-            <Top5 brief={brief} onCopyText={handleCopyText} />
-            <Templates brief={brief} onCopyText={handleCopyText} />
-            {brief ? (
-              <LexiconSettings
-                key={`${brief.id}:${(brief.enabledPackIds ?? []).join(',')}:${(
-                  brief.customWords ?? []
-                )
-                  .map((word) => word.id)
-                  .join(',')}`}
-                enabledPackIds={brief.enabledPackIds ?? ['core-web']}
-                customWords={brief.customWords ?? []}
-                onApply={handleApplyLexicon}
-              />
-            ) : null}
-            <Snapshot
-              brief={brief}
-              onSaveSnapshot={handleSaveSnapshot}
-              onConfirmSnapshot={persistBrief}
-              onCopyText={handleCopyText}
-              onNotify={showToast}
-            />
+            <div className="tabs-bar" role="tablist" aria-label="Brief workspace views">
+              <button
+                type="button"
+                role="tab"
+                id="rtab-brief"
+                aria-selected={rightTab === 'brief'}
+                aria-controls="rpanel-brief"
+                className={`tab-btn${rightTab === 'brief' ? ' tab-btn-active' : ''}`}
+                onClick={() => setRightTab('brief')}
+              >
+                <span>Brief</span>
+                {brief ? <span className="tab-badge">{briefBadgeCount}</span> : null}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="rtab-messages"
+                aria-selected={rightTab === 'messages'}
+                aria-controls="rpanel-messages"
+                className={`tab-btn${rightTab === 'messages' ? ' tab-btn-active' : ''}`}
+                onClick={() => setRightTab('messages')}
+              >
+                <span>Messages</span>
+                {brief ? <span className="tab-badge">{messagesBadgeCount}</span> : null}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="rtab-snapshot"
+                aria-selected={rightTab === 'snapshot'}
+                aria-controls="rpanel-snapshot"
+                className={`tab-btn${rightTab === 'snapshot' ? ' tab-btn-active' : ''}`}
+                onClick={() => setRightTab('snapshot')}
+              >
+                <span>Snapshot</span>
+                {brief && snapshotCount > 0 ? (
+                  <span className="tab-badge">v{snapshotCount}</span>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="rtab-lexicon"
+                aria-selected={rightTab === 'lexicon'}
+                aria-controls="rpanel-lexicon"
+                className={`tab-btn${rightTab === 'lexicon' ? ' tab-btn-active' : ''}`}
+                onClick={() => setRightTab('lexicon')}
+              >
+                <span>Lexicon</span>
+                {brief ? <span className="tab-badge">{lexiconPackCount}</span> : null}
+              </button>
+            </div>
+
+            {rightTab === 'brief' ? (
+              <div
+                id="rpanel-brief"
+                role="tabpanel"
+                aria-labelledby="rtab-brief"
+                className="tab-panel"
+              >
+                <BriefView
+                  brief={brief}
+                  activeItemId={activeItemId}
+                  itemFocusTick={itemFocusTick}
+                  onShowInMessage={handleShowInMessage}
+                  onUpdateItem={handleUpdateItem}
+                  onDeleteItem={handleDeleteItem}
+                  onAddManualQuestion={handleAddManualQuestion}
+                  onUpdateDeliverable={handleUpdateDeliverable}
+                  onDeleteDeliverable={handleDeleteDeliverable}
+                  onAddDeliverable={handleAddDeliverable}
+                  onCopyText={handleCopyText}
+                />
+              </div>
+            ) : rightTab === 'messages' ? (
+              <div
+                id="rpanel-messages"
+                role="tabpanel"
+                aria-labelledby="rtab-messages"
+                className="tab-panel"
+              >
+                <Top5 brief={brief} onCopyText={handleCopyText} />
+                <Templates brief={brief} onCopyText={handleCopyText} />
+              </div>
+            ) : rightTab === 'snapshot' ? (
+              <div
+                id="rpanel-snapshot"
+                role="tabpanel"
+                aria-labelledby="rtab-snapshot"
+                className="tab-panel"
+              >
+                <Snapshot
+                  brief={brief}
+                  onSaveSnapshot={handleSaveSnapshot}
+                  onConfirmSnapshot={persistBrief}
+                  onCopyText={handleCopyText}
+                  onNotify={showToast}
+                />
+              </div>
+            ) : (
+              <div
+                id="rpanel-lexicon"
+                role="tabpanel"
+                aria-labelledby="rtab-lexicon"
+                className="tab-panel"
+              >
+                {brief ? (
+                  <LexiconSettings
+                    key={`${brief.id}:${(brief.enabledPackIds ?? []).join(',')}:${(
+                      brief.customWords ?? []
+                    )
+                      .map((word) => word.id)
+                      .join(',')}`}
+                    enabledPackIds={brief.enabledPackIds ?? ['core-web']}
+                    customWords={brief.customWords ?? []}
+                    onApply={handleApplyLexicon}
+                  />
+                ) : (
+                  <section className="panel" aria-labelledby="lexicon-empty-heading">
+                    <h2 id="lexicon-empty-heading" className="panel-title">
+                      Word packs and custom words
+                    </h2>
+                    <p className="empty-hint">
+                      Generate a brief first to configure domain word packs and custom risk phrases.
+                    </p>
+                  </section>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </main>
-    </div>
+
+        <footer className="app-footer">
+          <div className="app-footer-inner">
+            <span>Processed locally in your browser</span>
+            <span aria-hidden="true">·</span>
+            <span>Every brief item links to exact client words</span>
+            <span aria-hidden="true">·</span>
+            <span>No fabricated scope or pricing</span>
+          </div>
+        </footer>
+
+        <Toast message={toastMessage} />
+      </div>
+    </>
   );
 }
 

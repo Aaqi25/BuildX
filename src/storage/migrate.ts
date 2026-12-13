@@ -18,7 +18,7 @@ import type {
 
 export const CURRENT_SCHEMA_VERSION = 2 as const;
 
-export type ThemePreference = 'light' | 'dark' | 'system';
+export type ThemePreference = 'dark';
 
 export interface ProjectRecord {
   id: string;
@@ -59,7 +59,6 @@ const VALID_ANSWER_TYPES: ReadonlySet<AnswerType> = new Set([
   'person',
   'criteria',
 ]);
-const VALID_THEMES: ReadonlySet<ThemePreference> = new Set(['light', 'dark', 'system']);
 const VALID_ROLES: ReadonlySet<Role> = new Set(['client', 'me', 'ignored', 'unknown']);
 const VALID_FORMATS: ReadonlySet<string> = new Set(['plain', 'whatsapp', 'email']);
 
@@ -663,9 +662,9 @@ export function migrateStoredState(input: unknown): MigrationResult {
     };
   }
 
-  const theme =
-    typeof input.theme === 'string' && VALID_THEMES.has(input.theme as ThemePreference)
-      ? (input.theme as ThemePreference)
+  const theme: ThemePreference | undefined =
+    input.theme === 'dark' || input.theme === 'light' || input.theme === 'system'
+      ? 'dark'
       : undefined;
 
   // Empty object {}

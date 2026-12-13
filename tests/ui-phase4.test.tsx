@@ -19,27 +19,27 @@ describe('QuoteTrail Phase 4 UI (Answer Check & Ready-to-quote Gate)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));
 
-    const gate = screen.getByRole('region', { name: 'Ready-to-quote gate' });
-    expect(within(gate).getByText('Not ready: 1 open blocker')).toBeInTheDocument();
-    expect(gate.textContent).not.toContain('%');
+    const dodCard = screen.getByRole('article', { name: 'MISSING: Definition of done' });
+    expect(within(dodCard).getByLabelText('Status for Definition of done')).toHaveValue('open');
 
     // Switch to Reply tab
     fireEvent.click(screen.getByRole('tab', { name: 'Reply' }));
 
-    // Paste a deflected reply -> gate stays blocked
+    // Paste a deflected reply -> blocker stays open
     fireEvent.change(screen.getByLabelText(/Paste the client's reply/i), {
       target: { value: 'ASAP, you decide.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Check reply' }));
-    expect(within(gate).getByText('Not ready: 1 open blocker')).toBeInTheDocument();
+    expect(screen.getByText(/Deflected with/i)).toBeInTheDocument();
 
-    // Paste a concrete Definition of done reply -> gate turns Ready to quote
+    // Paste a concrete Definition of done reply -> blocker settles and Top-5 clears
     fireEvent.change(screen.getByLabelText(/Paste the client's reply/i), {
       target: { value: 'Done when all 3 pages are live and approved by the owner.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Check reply' }));
-    expect(within(gate).getByText('Ready to quote')).toBeInTheDocument();
     expect(screen.getByText(/Reply history \(2\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Messages/i }));
+    expect(screen.getByTestId('top5-empty')).toHaveTextContent('No blocking questions');
   });
 
   it('allows manual status override on ItemCard to settle or reopen blockers', () => {
@@ -52,13 +52,12 @@ describe('QuoteTrail Phase 4 UI (Answer Check & Ready-to-quote Gate)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Generate brief' }));
 
-    const gate = screen.getByRole('region', { name: 'Ready-to-quote gate' });
-    expect(within(gate).getByText('Not ready: 1 open blocker')).toBeInTheDocument();
-
     const dodCard = screen.getByRole('article', { name: 'MISSING: Definition of done' });
+    expect(within(dodCard).getByLabelText('Status for Definition of done')).toHaveValue('open');
+
     fireEvent.change(within(dodCard).getByLabelText('Status for Definition of done'), {
       target: { value: 'settled' },
     });
-    expect(within(gate).getByText('Ready to quote')).toBeInTheDocument();
+    expect(within(dodCard).getByLabelText('Status for Definition of done')).toHaveValue('settled');
   });
 });

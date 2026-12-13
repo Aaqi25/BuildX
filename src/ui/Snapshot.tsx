@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   buildSnapshotFollowUp,
   buildSnapshotMarkdown,
@@ -24,7 +24,7 @@ export interface SnapshotProps {
  * Live snapshot ending with "Reply YES if this matches.", versioned snapshots (v1, v2, ...),
  * copy text/Markdown, and export .txt/.md.
  */
-export function Snapshot({
+export const Snapshot = memo(function Snapshot({
   brief,
   onSaveSnapshot,
   onConfirmSnapshot,
@@ -100,17 +100,17 @@ export function Snapshot({
           Agreement Snapshot
         </h2>
         <div className="item-card-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={handleSaveVersion}>
+          <button type="button" className="btn btn-commit btn-sm" onClick={handleSaveVersion}>
             Save snapshot (v{nextVersion})
           </button>
           <CopyButton
             label="Copy text"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-copy btn-sm"
             onCopy={() => onCopyText(snapshotText, 'Agreement Snapshot')}
           />
           <CopyButton
             label="Copy Markdown"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-copy btn-sm"
             onCopy={() => onCopyText(snapshotMarkdown, 'Agreement Snapshot (Markdown)')}
           />
           <button
@@ -165,7 +165,7 @@ export function Snapshot({
           placeholder="e.g. Yes, that matches."
         />
         <div className="button-row">
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleConfirm}>
+          <button type="button" className="btn btn-inspect-soft btn-sm" onClick={handleConfirm}>
             Check confirmation
           </button>
         </div>
@@ -232,4 +232,4 @@ export function Snapshot({
       ) : null}
     </section>
   );
-}
+});

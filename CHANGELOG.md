@@ -60,3 +60,11 @@
 - Added pack/custom-word settings UI, `unreviewed` badges, literal phrase validation, and re-analysis on apply (I12).
 - Custom words are stored as literal data only.
 
+### Design — iOS-style glass theme
+- Rebuilt the visual system around the supplied palette (`#4C0000`, `#AD0000`, white): deep maroon ambient light, frosted translucent surfaces, specular top highlights, and invisible default borders. The existing theme toggle keeps working through a light glass variant built on white and rose.
+- Self-hosted Figtree (`public/fonts/figtree-*.woff2`, weights 400–700) as the interface typeface; no external font requests, no new runtime dependencies, and `font-src 'self'` added to the CSP.
+- Added glass styling and motion across chrome, panels, cards, inputs, tabs, chips, rows, message bubbles, toasts, the projects drawer, and native `<select>` controls. Native popups cannot be transparent, so option rows use an opaque maroon (dark) or white (light) background to stay readable.
+- Added staggered glass entrances, press/hover feedback, an iOS switch for the AI enhancer, a bottom-sheet drawer on narrow screens, rotating disclosure chevrons, and a slow ambient background drift. All motion is disabled under `prefers-reduced-motion`.
+- Replaced the microphone emoji with a line icon and removed the primary-button sheen, pulsing rings, and other looping decoration.
+
+

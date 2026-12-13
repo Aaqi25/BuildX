@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   appendTranscript,
   createSpeechController,
+  formatSpeechError,
   isSpeechRecognitionSupported,
   SPEECH_UNSUPPORTED_NOTE,
   type SpeechRecognitionConstructor,
@@ -114,5 +115,38 @@ describe('voice/speech', () => {
     controller.stop();
     expect(controller.getState()).toBe('idle');
     expect(states).toEqual(['listening', 'idle']);
+  });
+
+  it('maps speech recognition error codes into clear user guidance', () => {
+    expect(formatSpeechError('not-allowed')).toContain('Microphone access was blocked');
+    expect(formatSpeechError('network')).toContain('Google Chrome or Microsoft Edge');
+    expect(formatSpeechError('audio-capture')).toContain('No working microphone');
+  });
+
+  it('preserves error state when start() triggers onerror synchronously', () => {
+    const instance: SpeechRecognitionLike = {
+      lang: 'en-US',
+      continuous: false,
+      interimResults: false,
+      onresult: null,
+      onerror: null,
+      onend: null,
+      start: vi.fn(() => {
+        instance.onerror?.({ error: 'network' });
+      }),
+      stop: vi.fn(),
+    };
+
+    const FakeRecognition = vi.fn(() => instance) as unknown as SpeechRecognitionConstructor;
+    const errors: string[] = [];
+    const controller = createSpeechController({
+      windowObj: { webkitSpeechRecognition: FakeRecognition },
+      onTranscript: vi.fn(),
+      onError: (msg) => errors.push(msg),
+    });
+
+    expect(controller.start()).toBe(true);
+    expect(controller.getState()).toBe('error');
+    expect(errors[0]).toContain('Google Chrome or Microsoft Edge');
   });
 });
